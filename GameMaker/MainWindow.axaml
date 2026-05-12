@@ -1,0 +1,30 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        x:Class="GameMaker.MainWindow"
+        Title="GameMaker">
+    
+        
+        <Grid>
+                <Grid RowDefinitions="48,*,42" ColumnDefinitions="250,*">
+                        <Border Grid.Row="0" Grid.ColumnSpan="2" BorderBrush="#47e35d" BorderThickness="0,0,0,2" Padding="16,0">
+                                <DockPanel LastChildFill="False">
+                                        <TextBlock Classes="heading" Text="GAMEMAKER v1.0.0" VerticalAlignment="Center" FontSize="20" FontWeight="Bold"/>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                                <TextBlock x:Name="DatabaseStatusText" Text="DB: CHECKING" FontWeight="Bold"/>
+                                                <TextBlock x:Name="ClockText" Text="--/--/---- --:--"/>
+                                        </StackPanel>
+                                </DockPanel>
+                        </Border>
+                        
+                        <Border Grid.Row="1" Grid.ColumnSpan="2" BorderBrush="#47e35d" BorderThickness="0,2,0,0" Padding="16,0">
+                                <DockPanel>
+                                        <TextBlock x:Name="StatusText" Text="READY." VerticalAlignment="Center"/>
+                                        <TextBlock DockPanel.Dock="Right" Text="APP VERSION: 1.0.0" VerticalAlignment="Center"/>
+                                </DockPanel>
+                        </Border>
+                </Grid>
+        </Grid>
+</Window>
