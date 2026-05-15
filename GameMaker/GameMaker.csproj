@@ -18,6 +18,7 @@
             <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
             <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
         </PackageReference>
+        <PackageReference Include="FluentValidation" Version="12.1.1" />
         <PackageReference Include="LucideAvalonia" Version="1.6.2" />
         <PackageReference Include="Microsoft.Extensions.Configuration" Version="11.0.0-preview.3.26207.106" />
         <PackageReference Include="Microsoft.Extensions.Configuration.FileExtensions" Version="11.0.0-preview.3.26207.106" />
@@ -31,5 +32,9 @@
     </ItemGroup>
     <ItemGroup>
       <ProjectReference Include="..\GameMaker.Data\GameMaker.Data.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+      <Folder Include="Assets\" />
+        <AvaloniaResource Include="Assets\**" />
     </ItemGroup>
 </Project>

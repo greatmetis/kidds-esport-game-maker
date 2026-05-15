@@ -2,13 +2,14 @@ using System;
 using System.Diagnostics;
 using System.Threading.Tasks;
 using Dapper;
+using GameMaker.Data.Models;
+
 namespace GameMaker.Data;
 
 public class DbHelper
 {
     // fields
     private readonly DbConnectionFactory _connectionFactory;
-    
 
     // constructor
     
@@ -59,11 +60,43 @@ public class DbHelper
                             
                          """;
             await connection.ExecuteAsync(sql);
+            // seed sample data for building
+            await SeedSampleData();
         }
         catch(Exception ex)
         {
             Debug.WriteLine($"Failed to initialize database. {ex}");
             throw;
         }
+    }
+    
+    /// <summary>
+    /// Adds starter data only when the database is empty.
+    /// </summary>
+    public async Task SeedSampleData()
+    {
+        // Debug.WriteLine("Seeding sample data.");
+        using var conn = _connectionFactory.GetConnection();
+
+        await conn.OpenAsync();
+
+        const string sql = """
+                           INSERT INTO Teams
+                               (Name, PrimaryContact, PrimaryContactPhone, PrimaryContactEmail, CompetitionPoints)
+                           SELECT
+                               @Name, @PrimaryContact, @PrimaryContactPhone, @PrimaryContactEmail, @CompetitionPoints
+                           WHERE NOT EXISTS (
+                               SELECT 1
+                               FROM Teams
+                               WHERE Name = @Name
+                           );
+                           """;
+        var teams = new List<Team>
+        {
+            new Team { Name = "Pixel Panthers", PrimaryContact = "Jordan Lee", PrimaryContactPhone = "0412345678", PrimaryContactEmail = "contact@pixelpanthers.gg", CompetitionPoints = 5 },
+            new Team { Name = "8-Bit Bandits", PrimaryContact = "Jordan Lee", PrimaryContactPhone = "0423456789", PrimaryContactEmail = "info@8bitbandits.gg", CompetitionPoints = 0 },
+        };
+        
+        await conn.ExecuteAsync(sql, teams);
     }
 }

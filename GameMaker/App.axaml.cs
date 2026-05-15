@@ -1,9 +1,11 @@
 using System;
+using System.IO;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using GameMaker.Data;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Data.Sqlite;
 
 namespace GameMaker;
 
@@ -24,13 +26,28 @@ public partial class App : Application
                 .SetBasePath(AppContext.BaseDirectory)
                 .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
                 .Build();
-            var connectionString = config.GetConnectionString("DefaultConnection")
+            
+            // 2. Change DbFile path to ensure it will be added in the same directory as the main app
+            var configuredConnectionString = config.GetConnectionString("DefaultConnection")
                 ?? throw new InvalidOperationException("\"DefaultConnection\" string not found in the appsettings.json file");
             
-            // 2. Inject repo into window repository with connectionString
-            // -> pass to main window (create helper and pass to UI)
+            
+            var appDataFolder = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                "GameMaker");
+            Directory.CreateDirectory(appDataFolder);
+
+            var dbFilePath = Path.Combine(appDataFolder, "kidd.esport.db");
+            var connectionStringBuilder = new SqliteConnectionStringBuilder(configuredConnectionString)
+            {
+                DataSource = dbFilePath
+            };
+            
+            // Inject Db into the main window to display in UI
             desktop.MainWindow = new MainWindow(
-                new DbConnectionFactory(connectionString),config);
+                new DbConnectionFactory(connectionStringBuilder.ToString()),
+                config,
+                dbFilePath);
         }
 
         base.OnFrameworkInitializationCompleted();

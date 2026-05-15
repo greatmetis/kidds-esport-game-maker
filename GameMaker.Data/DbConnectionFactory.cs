@@ -41,7 +41,7 @@ public class DbConnectionFactory
         }
         catch (SqliteException ex)
         {
-            message = "Sql connection could not be established.";
+            message = $"Sql connection could not be established. {ex.Message}";
             return false;
         }
         catch(Exception ex)

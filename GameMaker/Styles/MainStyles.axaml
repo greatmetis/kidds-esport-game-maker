@@ -14,24 +14,24 @@
 
     <Style Selector="Window">
         <Setter Property="Background" Value="#03170d"/>
-        <Setter Property="FontFamily" Value="avares://GameMaker.App/Assets/Fonts#VT323"/>
+        <Setter Property="FontFamily" Value="avares://GameMaker/Assets/Fonts#VT323"/>
         <Setter Property="Foreground" Value="#6dff72"/>
     </Style>
 
     <Style Selector="TextBlock">
         <Setter Property="Foreground" Value="#6dff72"/>
-        <Setter Property="FontFamily" Value="avares://GameMaker.App/Assets/Fonts#VT323"/>
+        <Setter Property="FontFamily" Value="avares://GameMaker/Assets/Fonts#VT323"/>
         <Setter Property="FontSize" Value="22"/>
     </Style>
 
     <Style Selector="TextBlock.heading">
-        <Setter Property="FontFamily" Value="avares://GameMaker.App/Assets/Fonts#Silkscreen"/>
+        <Setter Property="FontFamily" Value="avares://GameMaker/Assets/Fonts#Silkscreen"/>
         <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
 
     <Style Selector="TextBlock.icon">
-        <Setter Property="FontFamily" Value="avares://GameMaker.App/Assets/Fonts#Silkscreen"/>
+        <!-- <Setter Property="FontFamily" Value="avares://GameMaker/Assets/Fonts#Silkscreen"/> -->
         <Setter Property="Foreground" Value="#ff6fd8"/>
         <Setter Property="FontSize" Value="24"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
@@ -57,7 +57,7 @@
         <Setter Property="BorderThickness" Value="2"/>
         <Setter Property="CornerRadius" Value="0"/>
         <Setter Property="Padding" Value="14,8"/>
-        <Setter Property="FontFamily" Value="avares://GameMaker.App/Assets/Fonts#VT323"/>
+        <!-- <Setter Property="FontFamily" Value="avares://GameMaker/Assets/Fonts#VT323"/> -->
         <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="Cursor" Value="Hand"/>
     </Style>
@@ -83,6 +83,9 @@
         <Setter Property="HorizontalContentAlignment" Value="Left"/>
         <Setter Property="Padding" Value="12,8"/>
     </Style>
+    <Style Selector="TextBlock.menu-button-text">
+        <Setter Property="FontSize" Value="18"/>
+    </Style>
 
     <Style Selector="Button.menu:pointerover">
         <Setter Property="Background" Value="#145d2c"/>
@@ -95,7 +98,7 @@
         <Setter Property="BorderBrush" Value="#47e35d"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="0"/>
-        <Setter Property="FontFamily" Value="avares://GameMaker.App/Assets/Fonts#VT323"/>
+        <Setter Property="FontFamily" Value="avares://GameMaker/Assets/Fonts#VT323"/>
         <Setter Property="FontSize" Value="22"/>
     </Style>
 
@@ -105,7 +108,7 @@
         <Setter Property="BorderBrush" Value="#47e35d"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="0"/>
-        <Setter Property="FontFamily" Value="avares://GameMaker.App/Assets/Fonts#VT323"/>
+        <Setter Property="FontFamily" Value="avares://GameMaker/Assets/Fonts#VT323"/>
         <Setter Property="FontSize" Value="22"/>
     </Style>
 
@@ -115,7 +118,7 @@
         <Setter Property="BorderBrush" Value="#47e35d"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="0"/>
-        <Setter Property="FontFamily" Value="avares://GameMaker.App/Assets/Fonts#VT323"/>
+        <Setter Property="FontFamily" Value="avares://GameMaker/Assets/Fonts#VT323"/>
         <Setter Property="FontSize" Value="22"/>
     </Style>
 
@@ -125,7 +128,7 @@
         <Setter Property="BorderBrush" Value="#47e35d"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="0"/>
-        <Setter Property="FontFamily" Value="avares://GameMaker.App/Assets/Fonts#VT323"/>
+        <Setter Property="FontFamily" Value="avares://GameMaker/Assets/Fonts#VT323"/>
         <Setter Property="FontSize" Value="22"/>
     </Style>
 
@@ -139,7 +142,7 @@
         <Setter Property="RowBackground" Value="#041f11"/>
         <Setter Property="HorizontalGridLinesBrush" Value="#226f32"/>
         <Setter Property="VerticalGridLinesBrush" Value="#226f32"/>
-        <Setter Property="FontFamily" Value="avares://GameMaker.App/Assets/Fonts#VT323"/>
+        <Setter Property="FontFamily" Value="avares://GameMaker/Assets/Fonts#VT323"/>
         <Setter Property="FontSize" Value="20"/>
     </Style>
 </Styles>
