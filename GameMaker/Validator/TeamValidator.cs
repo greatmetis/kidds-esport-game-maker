@@ -1,7 +1,7 @@
 using FluentValidation;
 using GameMaker.Data.Models;
 
-namespace GameMaker.Validators;
+namespace GameMaker.Validator;
 
 public class TeamValidator: AbstractValidator<Team>
 {

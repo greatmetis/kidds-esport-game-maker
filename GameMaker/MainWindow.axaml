@@ -12,14 +12,14 @@
         Title="GameMaker - Kidd Esports">
         
         <Grid>
-                <!-- Top Bar -->
+                <!-- ─────────────────────────── Top Bar ──────────────────────────────── -->
                 <Grid RowDefinitions="48,*,42" ColumnDefinitions="250,*">
                         <Border Grid.Row="0" Grid.ColumnSpan="2" BorderBrush="#47e35d" BorderThickness="0,0,0,2" Padding="16,0">
                                 <DockPanel LastChildFill="False">
                                         <TextBlock Classes="heading" Text="GAMEMAKER v1.0.0" VerticalAlignment="Center" FontSize="20" FontWeight="Bold"/>
                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                                                 <TextBlock x:Name="DatabaseStatusText" Text="DB: CHECKING" FontWeight="Bold"/>
-                                                <TextBlock x:Name="ClockText" Text="--/--/---- --:--"/>
+                                                <TextBlock x:Name="DateText" Text="--/--/---- --:--"/>
                                         </StackPanel>
                                 </DockPanel>
                         </Border>
@@ -78,7 +78,7 @@
                     </Border>
                   
                     <Grid Grid.Row="1" Grid.Column="1" Margin="28">
-                    <!--Dashboard Overview-->
+                        <!-- ─────────────────────────── Dashboard ──────────────────────────────── -->
                     <Grid x:Name="DashboardPanel" RowDefinitions="Auto,Auto,*,Auto" IsVisible="True">
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <lucide:Lucide Icon="House" Height="32" Width="32" StrokeBrush="#ff6fd8"></lucide:Lucide>
@@ -144,7 +144,7 @@
                         </StackPanel>
                     </Grid>
                     
-                    <!--Team-->
+                        <!-- ─────────────────────────── Team ──────────────────────────────── -->
                     <Grid x:Name="TeamsPanel" RowDefinitions="Auto,Auto,*,Auto" IsVisible="False">
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                             <StackPanel  Grid.Column="0" Orientation="Horizontal" Spacing="12">
@@ -204,22 +204,44 @@
                         </StackPanel>
                         <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,20,0,16">
                             <StackPanel Orientation="Horizontal" Spacing="12">
-                                <TextBox x:Name="EventSearchBox" Width="280" Watermark="Search event..."/>
-                                <ComboBox x:Name="EventLocationFilter" Width="240" />
-                                <Button Content="RESET FILTERS" />
+                                <TextBox x:Name="EventSearchBox" Width="280" Watermark="Search event..." TextChanged="EventSearchBox_OnTextChanged"/>
+                                <Button Content="Reset" FontSize="18" Click="ResetEventFilters" />
                             </StackPanel>
                         </Grid>
                         <StackPanel Grid.Row="2" Spacing="12">
                             <StackPanel Orientation="Horizontal" Spacing="12">
                                 <Button Classes="primary" Click="OpenAddEvent"><StackPanel Orientation="Horizontal" Spacing="8"><lucide:Lucide Icon="Plus" Width="22" Height="22"/><TextBlock Classes="heading" Text="ADD EVENT"/></StackPanel></Button>
-                                <Button ><StackPanel Orientation="Horizontal" Spacing="8"><lucide:Lucide Icon="Pencil" Width="22" Height="22"/><TextBlock Classes="heading" Text="EDIT EVENT"/></StackPanel></Button>
-                                <Button Classes="danger"><StackPanel Orientation="Horizontal" Spacing="8"><lucide:Lucide Icon="Trash2" Width="22" Height="22"/><TextBlock Classes="heading" Text="DELETE EVENT"/></StackPanel></Button>
+                                <Button Click="EditEvent"><StackPanel Orientation="Horizontal" Spacing="8"><lucide:Lucide Icon="Pencil" Width="22" Height="22"/><TextBlock Classes="heading" Text="EDIT EVENT"/></StackPanel></Button>
+                                <Button Classes="danger" Click="DeleteEvent"><StackPanel Orientation="Horizontal" Spacing="8"><lucide:Lucide Icon="Trash2" Width="22" Height="22"/><TextBlock Classes="heading" Text="DELETE EVENT"/></StackPanel></Button>
                             </StackPanel>
                             <DataGrid x:Name="EventsGrid" AutoGenerateColumns="True" IsReadOnly="True"/>
                         </StackPanel>
-                        <TextBlock Grid.Row="3" Text="Events use a location from the Locations table. Add locations from the Locations menu." TextWrapping="Wrap" Margin="0,16,0,0"/>
+                        <TextBlock Grid.Row="3" Text="Events store their location directly in the event record." TextWrapping="Wrap" Margin="0,16,0,0"/>
                     </Grid>
                     
+                    <!--Game-->
+                    <Grid x:Name="GamesPanel" RowDefinitions="Auto,Auto,*,Auto" IsVisible="False">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <lucide:Lucide Icon="Gamepad2" Width="32" Height="32" StrokeBrush="#ff6fd8"></lucide:Lucide>
+                            <TextBlock Classes="heading" Text="GAMES" FontSize="44" FontWeight="Bold"/>
+                        </StackPanel>
+                        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,20,0,16">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <TextBox x:Name="GameSearchBox" Width="280" Watermark="Search game..." TextChanged="GameSearchBox_OnTextChanged"/>
+                                <Button Content="Reset" FontSize="18" Click="ResetGameFilters" />
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel Grid.Row="2" Spacing="12">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <Button Classes="primary" Click="OpenAddGame"><StackPanel Orientation="Horizontal" Spacing="8"><lucide:Lucide Icon="Plus" Width="22" Height="22"/><TextBlock Classes="heading" Text="ADD GAME"/></StackPanel></Button>
+                                <Button Click="EditGame"><StackPanel Orientation="Horizontal" Spacing="8"><lucide:Lucide Icon="Pencil" Width="22" Height="22"/><TextBlock Classes="heading" Text="EDIT GAME"/></StackPanel></Button>
+                                <Button Classes="danger" Click="DeleteGame"><StackPanel Orientation="Horizontal" Spacing="8"><lucide:Lucide Icon="Trash2" Width="22" Height="22"/><TextBlock Classes="heading" Text="DELETE GAME"/></StackPanel></Button>
+                            </StackPanel>
+                            <DataGrid x:Name="GamesGrid" AutoGenerateColumns="True" IsReadOnly="True"/>
+                        </StackPanel>
+                        <TextBlock Grid.Row="3" Text="Games store their type directly in the game record." TextWrapping="Wrap" Margin="0,16,0,0"/>
+                    </Grid>
+
                     <!--Results-->
                     <Grid x:Name="ResultsPanel" RowDefinitions="Auto,Auto,Auto,Auto,Auto,*" IsVisible="False">
                     <StackPanel Orientation="Horizontal" Spacing="12">
@@ -274,7 +296,7 @@
                 </Grid>
                 
                 
-               <!-- Modals -->
+                <!-- ─────────────────────────── Modals──────────────────────────────── -->
                 <Border x:Name="ModalOverlay" Background="#AA000000" IsVisible="False">
                     <Border Width="620" BorderBrush="#6dff72" BorderThickness="4" Background="#052211" Padding="24" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <StackPanel Spacing="16">
@@ -297,9 +319,13 @@
                             <StackPanel x:Name="EventForm" Spacing="10" IsVisible="False">
                                 <TextBox x:Name="EventNameBox" Watermark="Event name"/>
                                 <TextBlock x:Name="EventNameErrorText" Classes="field-error"/>
+                                <Label Content="Event Date:"  FontSize="18"/>
                                 <DatePicker x:Name="EventDatePicker"/>
                                 <TextBlock x:Name="EventDateErrorText" Classes="field-error"/>
-                                <ComboBox x:Name="EventLocationCombo"/>
+                                <Label Content="Event time:"  FontSize="18"/>
+                                <TimePicker x:Name="EventTimePicker" ClockIdentifier="12HourClock"
+                                            MinuteIncrement="15"/>
+                                <TextBox x:Name="EventLocationBox" Watermark="Event location"/>
                                 <TextBlock x:Name="EventLocationErrorText" Classes="field-error"/>
                             </StackPanel>
                             <StackPanel x:Name="LocationForm" Spacing="10" IsVisible="False">
@@ -309,7 +335,8 @@
                             <StackPanel x:Name="GameForm" Spacing="10" IsVisible="False">
                                 <TextBox x:Name="GameNameBox" Watermark="Game name"/>
                                 <TextBlock x:Name="GameNameErrorText" Classes="field-error"/>
-                                <ComboBox x:Name="GameTypeCombo"/>
+                                <Label FontSize="16">Game Type </Label>
+                                <ComboBox x:Name="GameTypeCombo" SelectedIndex="0"/>
                                 <TextBlock x:Name="GameTypeErrorText" Classes="field-error"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center">

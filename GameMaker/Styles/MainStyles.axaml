@@ -121,6 +121,16 @@
         <Setter Property="FontFamily" Value="avares://GameMaker/Assets/Fonts#VT323"/>
         <Setter Property="FontSize" Value="22"/>
     </Style>
+    
+    <Style Selector="TimePicker">
+        <Setter Property="Background" Value="#041f11"/>
+        <Setter Property="Foreground" Value="#8cff8d"/>
+        <Setter Property="BorderBrush" Value="#47e35d"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="0"/>
+        <Setter Property="FontFamily" Value="avares://GameMaker/Assets/Fonts#VT323"/>
+        <Setter Property="FontSize" Value="22"/>
+    </Style>
 
     <Style Selector="NumericUpDown">
         <Setter Property="Background" Value="#041f11"/>

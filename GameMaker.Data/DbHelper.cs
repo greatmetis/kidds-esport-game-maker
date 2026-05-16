@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading.Tasks;
 using Dapper;
@@ -12,7 +13,6 @@ public class DbHelper
     private readonly DbConnectionFactory _connectionFactory;
 
     // constructor
-    
     public DbHelper(DbConnectionFactory factory)
     {
         _connectionFactory =  factory;
@@ -23,10 +23,8 @@ public class DbHelper
     /// - handle scenario for db is offline, db connected/ db connected with error
     /// - Create the assessment tables when they do not already exist.
     /// </summary>
-
     public async Task InitialiseDatabaseAsync()
     {
-        // database health check and output message for user to understand if there is an issue with the database connection
         try
         {
             using var connection = _connectionFactory.GetConnection();
@@ -60,7 +58,8 @@ public class DbHelper
                             
                          """;
             await connection.ExecuteAsync(sql);
-            // seed sample data for building
+            
+            // seed sample data for testing
             await SeedSampleData();
         }
         catch(Exception ex)
@@ -75,12 +74,10 @@ public class DbHelper
     /// </summary>
     public async Task SeedSampleData()
     {
-        // Debug.WriteLine("Seeding sample data.");
         using var conn = _connectionFactory.GetConnection();
-
         await conn.OpenAsync();
 
-        const string sql = """
+        const string teamSql = """
                            INSERT INTO Teams
                                (Name, PrimaryContact, PrimaryContactPhone, PrimaryContactEmail, CompetitionPoints)
                            SELECT
@@ -91,12 +88,53 @@ public class DbHelper
                                WHERE Name = @Name
                            );
                            """;
+
+        const string eventSql = """
+                           INSERT INTO Events
+                               (Name, Date, EventLocation)
+                           SELECT
+                               @Name, @Date, @EventLocation
+                           WHERE NOT EXISTS (
+                               SELECT 1
+                               FROM Events
+                               WHERE Name = @Name
+                           );
+                           """;
+
+        const string gameSql = """
+                          INSERT INTO Games
+                              (Name, Type)
+                          SELECT
+                              @Name, @Type
+                          WHERE NOT EXISTS (
+                              SELECT 1
+                              FROM Games
+                              WHERE Name = @Name
+                          );
+                          """;
+
         var teams = new List<Team>
         {
             new Team { Name = "Pixel Panthers", PrimaryContact = "Jordan Lee", PrimaryContactPhone = "0412345678", PrimaryContactEmail = "contact@pixelpanthers.gg", CompetitionPoints = 5 },
-            new Team { Name = "8-Bit Bandits", PrimaryContact = "Jordan Lee", PrimaryContactPhone = "0423456789", PrimaryContactEmail = "info@8bitbandits.gg", CompetitionPoints = 0 },
+            new Team { Name = "8-Bit Bandits", PrimaryContact = "Casey Morgan", PrimaryContactPhone = "0423456789", PrimaryContactEmail = "info@8bitbandits.gg", CompetitionPoints = 0 },
+        };
+
+        var events = new List<Event>
+        {
+            new Event { Name = "Spring Showdown 2026", Date = new DateTime(2026, 3, 14), EventLocation = "Brisbane Arena" },
+            new Event { Name = "Winter Cup 2026", Date = new DateTime(2026, 7, 11), EventLocation = "Gold Coast Convention Centre" },
+            new Event { Name = "Junior Legends Finals", Date = new DateTime(2026, 10, 24), EventLocation = "South Bank Hall" }
+        };
+
+        var games = new List<Game>
+        {
+            new Game { Name = "Rocket League", Type = "Team" },
+            new Game { Name = "EA Sports FC 26", Type = "Solo" },
+            new Game { Name = "Mario Kart 8 Deluxe", Type = "Solo" }
         };
         
-        await conn.ExecuteAsync(sql, teams);
+        await conn.ExecuteAsync(teamSql, teams);
+        await conn.ExecuteAsync(eventSql, events);
+        await conn.ExecuteAsync(gameSql, games);
     }
 }

@@ -2,43 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using FluentValidation;
 using FluentValidation.Results;
 using GameMaker.Data;
 using GameMaker.Data.Models;
-using GameMaker.Validators;
+using GameMaker.Validator;
 
 namespace GameMaker.Services;
-
-public sealed class TeamSaveResult
-{
-    public bool IsSuccess { get; }
-    public IReadOnlyDictionary<string, string> Errors { get; }
-    public string Message { get; }
-
-    private TeamSaveResult(bool isSuccess, Dictionary<string, string> errors, string message)
-    {
-        IsSuccess = isSuccess;
-        Errors = errors;
-        Message = message;
-    }
-
-    /// <summary>
-    /// Creates a successful team save result that the UI can use to refresh the grid and close the modal.
-    /// </summary>
-    public static TeamSaveResult Success(string message)
-    {
-        return new TeamSaveResult(true, new Dictionary<string, string>(), message);
-    }
-
-    /// <summary>
-    /// Creates a failed team save result that contains validation or business-rule messages for the UI.
-    /// </summary>
-    public static TeamSaveResult Failure(Dictionary<string, string> errors, string message)
-    {
-        return new TeamSaveResult(false, errors, message);
-    }
-}
 
 public class TeamService
 {
@@ -87,25 +56,25 @@ public class TeamService
     /// <summary>
     /// Validates team input, saves it through the repository, and refreshes the cached team list.
     /// </summary>
-    public async Task<TeamSaveResult> SaveTeamAsync(Team team)
+    public async Task<FormSaveResult> SaveTeamAsync(Team team)
     {
         var normalizedTeam = NormalizeTeam(team);
         var validationResult = _teamValidator.Validate(normalizedTeam);
 
         if (!validationResult.IsValid)
         {
-            return TeamSaveResult.Failure(MapValidationErrors(validationResult.Errors), "Please fix the validation errors.");
+            return FormSaveResult.Failure(MapValidationErrors(validationResult.Errors), "Please fix the validation errors.");
         }
 
         try
         {
             await _repository.SaveTeamAsync(normalizedTeam);
             await LoadTeamsAsync();
-            return TeamSaveResult.Success(normalizedTeam.Id == 0 ? "Team added successfully." : "Team updated successfully.");
+            return FormSaveResult.Success(normalizedTeam.Id == 0 ? "Team added successfully." : "Team updated successfully.");
         }
         catch (InvalidOperationException ex)
         {
-            return TeamSaveResult.Failure(
+            return FormSaveResult.Failure(
                 new Dictionary<string, string>
                 {
                     [nameof(Team.Name)] = ex.Message
@@ -114,8 +83,17 @@ public class TeamService
         }
         catch (Exception ex)
         {
-            return TeamSaveResult.Failure(new Dictionary<string, string>(), $"Failed to save team: {ex.Message}");
+            return FormSaveResult.Failure(new Dictionary<string, string>(), $"Failed to save team: {ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// Deletes a team through the repository and refreshes the in-memory cache.
+    /// </summary>
+    public async Task DeleteTeamAsync(int teamId)
+    {
+        await _repository.DeleteTeamAsync(teamId);
+        await LoadTeamsAsync();
     }
 
     /// <summary>
@@ -138,15 +116,6 @@ public class TeamService
     }
 
     /// <summary>
-    /// Deletes a team through the repository and refreshes the in-memory cache.
-    /// </summary>
-    public async Task DeleteTeamAsync(int teamId)
-    {
-        await _repository.DeleteTeamAsync(teamId);
-        await LoadTeamsAsync();
-    }
-
-    /// <summary>
     /// Trims text fields before validation and save so the cache and database store clean values.
     /// </summary>
     private static Team NormalizeTeam(Team team)
@@ -163,7 +132,7 @@ public class TeamService
     }
 
     /// <summary>
-    /// Converts FluentValidation errors into a simple property-to-message dictionary for the UI layer.
+    /// Converts validation errors into a simple property-to-message dictionary for the UI layer.
     /// </summary>
     private static Dictionary<string, string> MapValidationErrors(IEnumerable<ValidationFailure> errors)
     {

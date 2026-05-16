@@ -39,6 +39,10 @@ public class TeamRepository
     /// </summary>
     public async Task SaveTeamAsync(Team team)
     {
+        if (NameExists(team.Name, team.Id == 0 ? null : team.Id))
+        {
+            throw new InvalidOperationException("Team name already exists. Names are not case sensitive.");
+        }
 
         const string updateSql = """
                                UPDATE Teams
@@ -51,19 +55,14 @@ public class TeamRepository
                            """;
 
         const string insertSql = """
-                           INSERT INTO Teams (Name, PrimaryContact, PrimaryContactPhone, PrimaryContactEmail,CompetitionPoints)
-                           VALUES (@Name, @PrimaryContact, @PrimaryContactPhone, @PrimaryContactEmail,@CompetitionPoints);
+                           INSERT INTO Teams (Name, PrimaryContact, PrimaryContactPhone, PrimaryContactEmail, CompetitionPoints)
+                           VALUES (@Name, @PrimaryContact, @PrimaryContactPhone, @PrimaryContactEmail, @CompetitionPoints);
                            """;
 
         await using var conn = _connectionFactory.GetConnection();
 
         if (team.Id == 0)
         {
-            if (NameExists(team.Name, team.Id == 0 ? null : team.Id))
-            {
-                throw new InvalidOperationException("Team name already exists. Names are not case sensitive.");
-            }
-            
             await conn.ExecuteAsync(insertSql, team);
             return;
         }

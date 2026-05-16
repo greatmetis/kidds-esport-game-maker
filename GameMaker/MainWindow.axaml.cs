@@ -14,18 +14,36 @@ namespace GameMaker;
 
 public partial class MainWindow : Window
 {
-    
-    private readonly DbConnectionFactory? _connectionFactory; // Uses SQLite connections at runtime and stays null in preview mode.
-    private readonly DbHelper? _dbHelper; // Creates schema and sample data during startup and stays null in preview mode.
-    private readonly string _databasePath = string.Empty;  // Stores the resolved database file path for status display.
-    private readonly string _exportFolderPath = string.Empty; // Stores the export folder path for later report features.
-    
-    private readonly TeamRepository? _teamRepository; // Reads and writes team rows through repository methods and stays null in preview mode.
-    private TeamService? _teamService; // Handles and validated team business logic and stays null in preview mode.
-
-    
-    private string _modalMode = string.Empty; // Tracks which modal content is currently active so the save button can route to the right handler.
-    private int? _editingTeamId; // Stores the currently selected team id when the modal is used for editing an existing row.
+    // Uses SQLite connections at runtime and stays null in preview mode.
+    private readonly DbConnectionFactory? _connectionFactory;
+    // Creates schema and sample data during startup and stays null in preview mode.
+    private readonly DbHelper? _dbHelper;
+    // Stores the resolved database file path for status display.
+    private readonly string _databasePath = string.Empty;
+    // Stores the export folder path for later report features.
+    private readonly string _exportFolderPath = string.Empty;
+    // Reads and writes team rows through repository methods and stays null in preview mode.
+    private readonly TeamRepository? _teamRepository;
+    // Reads and writes event rows through repository methods and stays null in preview mode.
+    private readonly EventRepository? _eventRepository;
+    // Reads and writes game rows through repository methods and stays null in preview mode.
+    private readonly GameRepository? _gameRepository;
+    // Handles validated team business logic and stays null in preview mode.
+    private TeamService? _teamService;
+    // Handles validated event business logic and stays null in preview mode.
+    private EventService? _eventService;
+    // Handles validated game business logic and stays null in preview mode.
+    private GameService? _gameService;
+    // Provides the fixed game type options shown in the game modal.
+    private static readonly IReadOnlyList<string> GameTypeOptions = ["Team", "Solo"];
+    // Tracks which modal content is currently active so the save button can route to the right handler.
+    private string _modalMode = string.Empty;
+    // Stores the currently selected team id when the modal is used for editing an existing row.
+    private int? _editingTeamId;
+    // Stores the currently selected event id when the modal is used for editing an existing row.
+    private int? _editingEventId;
+    // Stores the currently selected game id when the modal is used for editing an existing row.
+    private int? _editingGameId;
 
     /// <summary>
     /// Creates the window in preview mode so the Avalonia designer can render the UI without runtime services.
@@ -36,7 +54,11 @@ public partial class MainWindow : Window
 
         DatabaseStatusText.Text = "DB: PREVIEW MODE";
         StatusText.Text = "Designer preview is active.";
-        ClockText.Text = DateTime.Now.ToString("HH:mm:ss");
+        DateText.Text = DateTime.Now.ToString("MMMM dd, yyyy");
+        
+        // setup static combo box options that are needed in both runtime and preview modes
+        GameTypeCombo.ItemsSource = GameTypeOptions;
+        GameTypeCombo.SelectedIndex = 0;
     }
 
     /// <summary>
@@ -55,16 +77,17 @@ public partial class MainWindow : Window
         StatusText.Text = "DB: CHECKING";
 
         _teamRepository = new TeamRepository(_connectionFactory);
-
+        _eventRepository = new EventRepository(_connectionFactory);
+        _gameRepository = new GameRepository(_connectionFactory);
         Opened += MainWindow_Opened;
     }
 
     /// <summary>
-    /// Initialises the database and team service when the main window opens at runtime.
+    /// Initialises the database and services when the main window opens at runtime.
     /// </summary>
     private async void MainWindow_Opened(object? sender, EventArgs e)
     {
-        if (_connectionFactory == null || _dbHelper == null)
+        if (_connectionFactory is null || _dbHelper is null || _teamRepository is null || _eventRepository is null || _gameRepository is null)
         {
             return;
         }
@@ -84,7 +107,16 @@ public partial class MainWindow : Window
 
             _teamService = new TeamService(_teamRepository);
             await _teamService.LoadTeamsAsync();
+
+            _eventService = new EventService(_eventRepository);
+            await _eventService.LoadEventsAsync();
+
+            _gameService = new GameService(_gameRepository);
+            await _gameService.LoadGamesAsync();
+
             await LoadTeamsAsync();
+            await LoadEventsAsync();
+            await LoadGamesAsync();
         }
         catch (Exception ex)
         {
@@ -94,20 +126,22 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Reloads the currently implemented team UI from the in-memory team cache.
+    /// Reloads the implemented team, event, and game UI from the in-memory caches.
     /// </summary>
     private void RefreshAll(object? sender = null, RoutedEventArgs? e = null)
     {
-        _ = LoadTeamsAsync();
+        _ = LoadTeamsAsync(TeamSearchBox.Text);
+        _ = LoadEventsAsync(EventSearchBox.Text);
+        _ = LoadGamesAsync(GameSearchBox.Text);
     }
     
     // ── Team ─────────────────────────────────────────────────────────────
     /// <summary>
-    /// Loads the cached team list into the grid and refreshes dashboard team summary values (Top cards).
+    /// Loads the cached team list into the grid and refreshes dashboard team summary values.
     /// </summary>
     private async Task LoadTeamsAsync(string? searchTerm = null)
     {
-        if (_teamService == null)
+        if (_teamService is null)
         {
             return;
         }
@@ -139,6 +173,9 @@ public partial class MainWindow : Window
         ClearTeamValidationErrors();
     }
 
+    /// <summary>
+    /// Opens the edit-team modal and loads the selected row into the form.
+    /// </summary>
     private void EditTeam(object? sender, RoutedEventArgs e)
     {
         if (TeamsGrid.SelectedItem is not Team selectedTeam)
@@ -155,10 +192,12 @@ public partial class MainWindow : Window
         CompetitionPointsBox.Value = selectedTeam.CompetitionPoints;
         
         ClearTeamValidationErrors();
-
         OpenModal("Team", "Edit Team");
     }
 
+    /// <summary>
+    /// Opens the delete confirmation for the selected team.
+    /// </summary>
     private void DeleteTeam(object? sender, RoutedEventArgs e)
     {
         if (TeamsGrid.SelectedItem is not Team selectedTeam)
@@ -175,27 +214,141 @@ public partial class MainWindow : Window
 
     // ── Event ─────────────────────────────────────────────────────────────
     /// <summary>
-    /// Opens the add-event modal placeholder.
+    /// Loads the cached event list into the grid and refreshes the dashboard event count.
+    /// </summary>
+    private async Task LoadEventsAsync(string? searchTerm = null)
+    {
+        if (_eventService is null)
+        {
+            return;
+        }
+
+        var events = _eventService.GetEvents(searchTerm);
+        EventsGrid.ItemsSource = events;
+        EventCountText.Text = _eventService.GetEventCount().ToString();
+
+        await Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Opens the add-event modal and prepares the event form for a new record.
     /// </summary>
     private void OpenAddEvent(object? sender, RoutedEventArgs e)
     {
-        ModalOverlay.IsVisible = true;
+        _editingEventId = null;
+        OpenModal("Event", "Add New Event");
+        ClearEventForm();
+        ClearEventValidationErrors();
+    }
+
+    /// <summary>
+    /// Opens the edit-event modal and loads the selected row into the form.
+    /// </summary>
+    private void EditEvent(object? sender, RoutedEventArgs e)
+    {
+        if (EventsGrid.SelectedItem is not Event selectedEvent)
+        {
+            StatusText.Text = "Please select an event to edit.";
+            return;
+        }
+
+        _editingEventId = selectedEvent.Id;
+        EventNameBox.Text = selectedEvent.Name;
+        EventDatePicker.SelectedDate = selectedEvent.Date;
+        EventTimePicker.SelectedTime = selectedEvent.Date.TimeOfDay;
+        EventLocationBox.Text = selectedEvent.EventLocation;
+
+        ClearEventValidationErrors();
+        OpenModal("Event", "Edit Event");
+    }
+
+    /// <summary>
+    /// Opens the delete confirmation for the selected event.
+    /// </summary>
+    private void DeleteEvent(object? sender, RoutedEventArgs e)
+    {
+        if (EventsGrid.SelectedItem is not Event selectedEvent)
+        {
+            StatusText.Text = "Please select an event to delete.";
+            return;
+        }
+
+        ConfirmTitleText.Text = "CONFIRM DELETE EVENT";
+        ConfirmMessageText.Text = $"Delete event '{selectedEvent.Name}'?";
+        ConfirmOverlay.IsVisible = true;
+        _modalMode = "Event";
     }
 
     // ── Game ─────────────────────────────────────────────────────────────
     /// <summary>
-    /// Opens the add-game modal placeholder.
+    /// Loads the cached game list into the grid and refreshes the dashboard game count.
+    /// </summary>
+    private async Task LoadGamesAsync(string? searchTerm = null)
+    {
+        if (_gameService is null)
+        {
+            return;
+        }
+
+        var games = _gameService.GetGames(searchTerm);
+        GamesGrid.ItemsSource = games;
+        GameCountText.Text = _gameService.GetGameCount().ToString();
+
+        await Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Opens the add-game modal and prepares the game form for a new record.
     /// </summary>
     private void OpenAddGame(object? sender, RoutedEventArgs e)
     {
+        _editingGameId = null;
         OpenModal("Game", "Add New Game");
+        ClearGameForm();
+        ClearGameValidationErrors();
     }
 
-    
+    /// <summary>
+    /// Opens the edit-game modal and loads the selected row into the form.
+    /// </summary>
+    private void EditGame(object? sender, RoutedEventArgs e)
+    {
+        if (GamesGrid.SelectedItem is not Game selectedGame)
+        {
+            StatusText.Text = "Please select a game to edit.";
+            return;
+        }
+
+        _editingGameId = selectedGame.Id;
+        GameNameBox.Text = selectedGame.Name;
+        GameTypeCombo.SelectedItem = GameTypeOptions.FirstOrDefault(option => option.Equals(selectedGame.Type, StringComparison.OrdinalIgnoreCase))
+            ?? GameTypeOptions[0];
+        
+
+        ClearGameValidationErrors();
+        OpenModal("Game", "Edit Game");
+    }
+
+    /// <summary>
+    /// Opens the delete confirmation for the selected game.
+    /// </summary>
+    private void DeleteGame(object? sender, RoutedEventArgs e)
+    {
+        if (GamesGrid.SelectedItem is not Game selectedGame)
+        {
+            StatusText.Text = "Please select a game to delete.";
+            return;
+        }
+
+        ConfirmTitleText.Text = "CONFIRM DELETE GAME";
+        ConfirmMessageText.Text = $"Delete game '{selectedGame.Name}'?";
+        ConfirmOverlay.IsVisible = true;
+        _modalMode = "Game";
+    }
+
     // ── Modal ─────────────────────────────────────────────────────────────
     /// <summary>
-    /// Placeholder for the delete-confirmation action.
-    /// Confirm delete action, it will trigger the delete team method in the service and refresh the team list.
+    /// Confirms the delete action for the currently active entity.
     /// </summary>
     private async void ConfirmDelete(object? sender, RoutedEventArgs e)
     {
@@ -216,11 +369,43 @@ public partial class MainWindow : Window
                     StatusText.Text = "Team deleted successfully.";
                 }
                 break;
+
+            case "Event":
+                if (_eventService is null)
+                {
+                    return;
+                }
+
+                if (EventsGrid.SelectedItem is Event eventToDelete)
+                {
+                    await _eventService.DeleteEventAsync(eventToDelete.Id);
+                    ConfirmOverlay.IsVisible = false;
+                    _editingEventId = null;
+                    await LoadEventsAsync(EventSearchBox.Text);
+                    StatusText.Text = "Event deleted successfully.";
+                }
+                break;
+
+            case "Game":
+                if (_gameService is null)
+                {
+                    return;
+                }
+
+                if (GamesGrid.SelectedItem is Game gameToDelete)
+                {
+                    await _gameService.DeleteGameAsync(gameToDelete.Id);
+                    ConfirmOverlay.IsVisible = false;
+                    _editingGameId = null;
+                    await LoadGamesAsync(GameSearchBox.Text);
+                    StatusText.Text = "Game deleted successfully.";
+                }
+                break;
         }
     }
 
     /// <summary>
-    /// Placeholder for the delete-cancel action.
+    /// Cancels the currently visible delete confirmation dialog.
     /// </summary>
     private void CancelDelete(object? sender, RoutedEventArgs e)
     {
@@ -232,30 +417,79 @@ public partial class MainWindow : Window
     /// </summary>
     private async void SaveModal(object? sender, RoutedEventArgs e)
     {
-        if (_teamService == null)
-        {
-            return;
-        }
-
         switch (_modalMode)
         {
             case "Team":
-                var currentTeam = BuildTeamFromForm();
-                var saveResult = await _teamService.SaveTeamAsync(currentTeam);
-                if (!saveResult.IsSuccess)
+                if (_teamService is null)
                 {
-                    ShowTeamValidationErrors(saveResult.Errors);
-                    StatusText.Text = saveResult.Message;
                     return;
                 }
-                ShowSelectedTeam(currentTeam);
+
+                var currentTeam = BuildTeamFromForm();
+                var teamSaveResult = await _teamService.SaveTeamAsync(currentTeam);
+                if (!teamSaveResult.IsSuccess)
+                {
+                    ShowTeamValidationErrors(teamSaveResult.Errors);
+                    StatusText.Text = teamSaveResult.Message;
+                    return;
+                }
+
                 ModalOverlay.IsVisible = false;
                 _editingTeamId = null;
                 ClearTeamForm();
                 ClearTeamValidationErrors();
                 await LoadTeamsAsync(TeamSearchBox.Text);
                 ShowOnly(TeamsPanel);
-                StatusText.Text = saveResult.Message;
+                StatusText.Text = teamSaveResult.Message;
+                break;
+
+            case "Event":
+                if (_eventService is null)
+                {
+                    return;
+                }
+
+                var currentEvent = BuildEventFromForm();
+                var eventSaveResult = await _eventService.SaveEventAsync(currentEvent);
+                if (!eventSaveResult.IsSuccess)
+                {
+                    ShowEventValidationErrors(eventSaveResult.Errors);
+                    StatusText.Text = eventSaveResult.Message;
+                    return;
+                }
+
+                ModalOverlay.IsVisible = false;
+                _editingEventId = null;
+                ClearEventForm();
+                ClearEventValidationErrors();
+                await LoadEventsAsync(EventSearchBox.Text);
+                ShowOnly(EventsPanel);
+                StatusText.Text = eventSaveResult.Message;
+                break;
+
+            case "Game":
+                if (_gameService is null)
+                {
+                    return;
+                }
+
+                var currentGame = BuildGameFromForm();
+                var gameSaveResult = await _gameService.SaveGameAsync(currentGame);
+                Console.WriteLine($"Selected game type: {currentGame.Type}, combo selection: {GameTypeCombo.SelectedItem}");
+                if (!gameSaveResult.IsSuccess)
+                {
+                    ShowGameValidationErrors(gameSaveResult.Errors);
+                    StatusText.Text = gameSaveResult.Message;
+                    return;
+                }
+
+                ModalOverlay.IsVisible = false;
+                _editingGameId = null;
+                ClearGameForm();
+                ClearGameValidationErrors();
+                await LoadGamesAsync(GameSearchBox.Text);
+                ShowOnly(GamesPanel);
+                StatusText.Text = gameSaveResult.Message;
                 break;
         }
     }
@@ -265,7 +499,6 @@ public partial class MainWindow : Window
     /// </summary>
     private void OpenModal(string mode, string title)
     {
-        // Console.WriteLine("Open Modal");
         _modalMode = mode;
         ModalTitleText.Text = title;
         TeamForm.IsVisible = mode.Contains("Team");
@@ -282,7 +515,11 @@ public partial class MainWindow : Window
     {
         ModalOverlay.IsVisible = false;
         _editingTeamId = null;
+        _editingEventId = null;
+        _editingGameId = null;
         ClearTeamValidationErrors();
+        ClearEventValidationErrors();
+        ClearGameValidationErrors();
     }
 
     // ── UI Global Helpers ─────────────────────────────────────────────────────────────
@@ -294,6 +531,7 @@ public partial class MainWindow : Window
         DashboardPanel.IsVisible = panel == DashboardPanel;
         TeamsPanel.IsVisible = panel == TeamsPanel;
         EventsPanel.IsVisible = panel == EventsPanel;
+        GamesPanel.IsVisible = panel == GamesPanel;
         ResultsPanel.IsVisible = panel == ResultsPanel;
     }
 
@@ -315,18 +553,21 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Displays the event view placeholder.
+    /// Displays the event view and refreshes the event grid from the in-memory cache.
     /// </summary>
-    private void ShowEvents(object? sender, RoutedEventArgs e)
+    private async void ShowEvents(object? sender, RoutedEventArgs e)
     {
         ShowOnly(EventsPanel);
+        await LoadEventsAsync(EventSearchBox.Text);
     }
 
     /// <summary>
-    /// Placeholder for the games view.
+    /// Displays the game view and refreshes the game grid from the in-memory cache.
     /// </summary>
-    private void ShowGames(object? sender, RoutedEventArgs e)
+    private async void ShowGames(object? sender, RoutedEventArgs e)
     {
+        ShowOnly(GamesPanel);
+        await LoadGamesAsync(GameSearchBox.Text);
     }
 
     /// <summary>
@@ -367,6 +608,40 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
+    /// Filters the event grid as the user types into the event search box.
+    /// </summary>
+    private async void EventSearchBox_OnTextChanged(object? sender, TextChangedEventArgs e)
+    {
+        await LoadEventsAsync(EventSearchBox.Text);
+    }
+
+    /// <summary>
+    /// Clears the event search box and reloads the full cached event list.
+    /// </summary>
+    private async void ResetEventFilters(object? sender, RoutedEventArgs e)
+    {
+        EventSearchBox.Text = string.Empty;
+        await LoadEventsAsync();
+    }
+
+    /// <summary>
+    /// Filters the game grid as the user types into the game search box.
+    /// </summary>
+    private async void GameSearchBox_OnTextChanged(object? sender, TextChangedEventArgs e)
+    {
+        await LoadGamesAsync(GameSearchBox.Text);
+    }
+
+    /// <summary>
+    /// Clears the game search box and reloads the full cached game list.
+    /// </summary>
+    private async void ResetGameFilters(object? sender, RoutedEventArgs e)
+    {
+        GameSearchBox.Text = string.Empty;
+        await LoadGamesAsync();
+    }
+
+    /// <summary>
     /// Updates the team detail panel when the selected team changes in the grid.
     /// </summary>
     private void TeamsGrid_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -374,6 +649,7 @@ public partial class MainWindow : Window
         ShowSelectedTeam(TeamsGrid.SelectedItem as Team);
     }
 
+    // ── Team Form Helpers ─────────────────────────────────────────────────────────────
     /// <summary>
     /// Builds a Team model from the current team modal form inputs.
     /// </summary>
@@ -388,7 +664,6 @@ public partial class MainWindow : Window
             PrimaryContactEmail = ContactEmailBox.Text?.Trim() ?? string.Empty,
             CompetitionPoints = Convert.ToInt32(CompetitionPointsBox.Value ?? 0)
         };
-            
     }
 
     /// <summary>
@@ -450,7 +725,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void ShowSelectedTeam(Team? team)
     {
-        if (team == null)
+        if (team is null)
         {
             SelectedTeamNameText.Text = "Select a team";
             SelectedTeamContactText.Text = string.Empty;
@@ -465,5 +740,121 @@ public partial class MainWindow : Window
         SelectedTeamPhoneText.Text = team.PrimaryContactPhone;
         SelectedTeamEmailText.Text = team.PrimaryContactEmail;
         SelectedTeamPointsText.Text = team.CompetitionPoints.ToString();
+    }
+
+    // ── Event Form Helpers ─────────────────────────────────────────────────────────────
+    /// <summary>
+    /// Builds an Event model from the current event modal form inputs.
+    /// </summary>
+    private Event BuildEventFromForm()
+    {
+        var selectedDate = EventDatePicker.SelectedDate?.DateTime.Date ?? default;
+        var selectedTime = EventTimePicker.SelectedTime ?? TimeSpan.Zero;
+
+        return new Event
+        {
+            Id = _editingEventId ?? 0,
+            Name = EventNameBox.Text?.Trim() ?? string.Empty,
+            Date = selectedDate == default ? default : selectedDate.Add(selectedTime),
+            EventLocation = EventLocationBox.Text?.Trim() ?? string.Empty
+        };
+    }
+
+    /// <summary>
+    /// Clears the event modal inputs so a new event can be entered.
+    /// </summary>
+    private void ClearEventForm()
+    {
+        EventNameBox.Text = string.Empty;
+        EventDatePicker.SelectedDate = null;
+        EventTimePicker.SelectedTime = null;
+        EventLocationBox.Text = string.Empty;
+    }
+
+    /// <summary>
+    /// Clears the validation error text blocks shown in the event modal.
+    /// </summary>
+    private void ClearEventValidationErrors()
+    {
+        EventNameErrorText.Text = string.Empty;
+        EventDateErrorText.Text = string.Empty;
+        EventLocationErrorText.Text = string.Empty;
+    }
+
+    /// <summary>
+    /// Maps service-returned validation messages onto the event modal error text blocks.
+    /// </summary>
+    private void ShowEventValidationErrors(IReadOnlyDictionary<string, string> errors)
+    {
+        ClearEventValidationErrors();
+
+        foreach (var error in errors)
+        {
+            switch (error.Key)
+            {
+                case nameof(Event.Name):
+                    EventNameErrorText.Text = error.Value;
+                    break;
+                case nameof(Event.Date):
+                    EventDateErrorText.Text = error.Value;
+                    break;
+                case nameof(Event.EventLocation):
+                    EventLocationErrorText.Text = error.Value;
+                    break;
+            }
+        }
+    }
+
+    // ── Game Form Helpers ─────────────────────────────────────────────────────────────
+    /// <summary>
+    /// Builds a Game model from the current game modal form inputs.
+    /// </summary>
+    private Game BuildGameFromForm()
+    {
+        return new Game
+        {
+            Id = _editingGameId ?? 0,
+            Name = GameNameBox.Text?.Trim() ?? string.Empty,
+            Type = GameTypeCombo.SelectedItem as string ?? string.Empty
+        };
+    }
+
+    /// <summary>
+    /// Clears the game modal inputs so a new game can be entered.
+    /// </summary>
+    private void ClearGameForm()
+    {
+        GameNameBox.Text = string.Empty;
+        GameTypeCombo.SelectedIndex = 0;
+    }
+
+    /// <summary>
+    /// Clears the validation error text blocks shown in the game modal.
+    /// </summary>
+    private void ClearGameValidationErrors()
+    {
+        GameNameErrorText.Text = string.Empty;
+        GameTypeErrorText.Text = string.Empty;
+    }
+
+    /// <summary>
+    /// Maps service-returned validation messages onto the game modal error text blocks.
+    /// </summary>
+    private void ShowGameValidationErrors(IReadOnlyDictionary<string, string> errors)
+    {
+        ClearGameValidationErrors();
+
+        foreach (var error in errors)
+        {
+            switch (error.Key)
+            {
+                case nameof(Game.Name):
+                    GameNameErrorText.Text = error.Value;
+                    break;
+                case nameof(Game.Type):
+                    GameTypeErrorText.Text = error.Value;
+                    break;
+            }
+        }
     }
 }
