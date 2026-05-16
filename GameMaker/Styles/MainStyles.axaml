@@ -26,7 +26,7 @@
 
     <Style Selector="TextBlock.heading">
         <Setter Property="FontFamily" Value="avares://GameMaker/Assets/Fonts#Silkscreen"/>
-        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
 
@@ -41,6 +41,7 @@
         <Setter Property="Foreground" Value="#ff6fd8"/>
         <Setter Property="StrokeThickness" Value="3"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="StrokeBrush" Value="#ff6fd8"></Setter>
     </Style>
 
     <Style Selector="TextBlock.field-error">
@@ -76,6 +77,13 @@
         <Setter Property="BorderBrush" Value="#ff6fd8"/>
         <Setter Property="Foreground" Value="#ff6fd8"/>
     </Style>
+    
+    <Style Selector="Button.danger:pointerover">
+        <Setter Property="BorderBrush" Value="#ff6fd8"/>
+        <Setter Property="Background" Value="#ff6fd8"/>
+        <Setter Property="Foreground" Value="#ffffff"/>
+    </Style>
+
 
     <Style Selector="Button.menu">
         <Setter Property="Background" Value="Transparent"/>

@@ -10,4 +10,12 @@ public class Team
     public string PrimaryContactPhone { get; set; } = string.Empty;
     public string PrimaryContactEmail { get; set; } = string.Empty;
     public int CompetitionPoints { get; set; } = 0;
+
+    /// <summary>
+    /// Returns the team name for combo-box display.
+    /// </summary>
+    public override string ToString()
+    {
+        return Name;
+    }
 }

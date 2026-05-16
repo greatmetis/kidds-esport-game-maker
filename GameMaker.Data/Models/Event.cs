@@ -9,4 +9,12 @@ public class Event
     public DateTime Date { get; set; }
     public string EventLocation { get; set; } = string.Empty;
     
+
+    /// <summary>
+    /// Returns the event name and schedule for combo-box display.
+    /// </summary>
+    public override string ToString()
+    {
+        return $"{Name} ({Date:dd MMM yyyy h:mm tt})";
+    }
 }

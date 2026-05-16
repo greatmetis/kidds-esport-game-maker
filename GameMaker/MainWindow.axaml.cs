@@ -28,12 +28,16 @@ public partial class MainWindow : Window
     private readonly EventRepository? _eventRepository;
     // Reads and writes game rows through repository methods and stays null in preview mode.
     private readonly GameRepository? _gameRepository;
-    // Handles validated team business logic and stays null in preview mode.
+    // Reads and writes result rows through repository methods and stays null in preview mode.
+    private readonly ResultRepository? _resultRepository;
+    // Handles validated team business logic and stays null in preview mode.CloseCsvModal
     private TeamService? _teamService;
     // Handles validated event business logic and stays null in preview mode.
     private EventService? _eventService;
     // Handles validated game business logic and stays null in preview mode.
     private GameService? _gameService;
+    // Handles validated result business logic and stays null in preview mode.
+    private ResultService? _resultService;
     // Provides the fixed game type options shown in the game modal.
     private static readonly IReadOnlyList<string> GameTypeOptions = ["Team", "Solo"];
     // Tracks which modal content is currently active so the save button can route to the right handler.
@@ -79,6 +83,7 @@ public partial class MainWindow : Window
         _teamRepository = new TeamRepository(_connectionFactory);
         _eventRepository = new EventRepository(_connectionFactory);
         _gameRepository = new GameRepository(_connectionFactory);
+        _resultRepository = new ResultRepository(_connectionFactory);
         Opened += MainWindow_Opened;
     }
 
@@ -87,7 +92,7 @@ public partial class MainWindow : Window
     /// </summary>
     private async void MainWindow_Opened(object? sender, EventArgs e)
     {
-        if (_connectionFactory is null || _dbHelper is null || _teamRepository is null || _eventRepository is null || _gameRepository is null)
+        if (_connectionFactory is null || _dbHelper is null || _teamRepository is null || _eventRepository is null || _gameRepository is null || _resultRepository is null)
         {
             return;
         }
@@ -114,9 +119,14 @@ public partial class MainWindow : Window
             _gameService = new GameService(_gameRepository);
             await _gameService.LoadGamesAsync();
 
+            _resultService = new ResultService(_resultRepository);
+            await _resultService.LoadResultsAsync();
+
+            LoadResultLookups();
             await LoadTeamsAsync();
             await LoadEventsAsync();
             await LoadGamesAsync();
+            await LoadResultsAsync();
         }
         catch (Exception ex)
         {
@@ -126,13 +136,14 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Reloads the implemented team, event, and game UI from the in-memory caches.
+    /// Reloads the implemented team, event, game, and result UI from the in-memory caches.
     /// </summary>
     private void RefreshAll(object? sender = null, RoutedEventArgs? e = null)
     {
         _ = LoadTeamsAsync(TeamSearchBox.Text);
         _ = LoadEventsAsync(EventSearchBox.Text);
         _ = LoadGamesAsync(GameSearchBox.Text);
+        _ = LoadResultsAsync();
     }
     
     // ── Team ─────────────────────────────────────────────────────────────
@@ -346,6 +357,41 @@ public partial class MainWindow : Window
         _modalMode = "Game";
     }
 
+    // ── Result ─────────────────────────────────────────────────────────────
+    /// <summary>
+    /// Loads the cached result history into the grid and refreshes the dashboard result count.
+    /// </summary>
+    private async Task LoadResultsAsync()
+    {
+        if (_resultService is null)
+        {
+            return;
+        }
+
+        var results = _resultService.GetResults();
+        ResultHistoryGrid.ItemsSource = results;
+        RecentResultsGrid.ItemsSource = results; // also update the one in dashboard
+        ResultCountText.Text = _resultService.GetResultCount().ToString();
+
+        await Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Loads event, game, and team combo-box sources for result entry from the cached service data.
+    /// </summary>
+    private void LoadResultLookups()
+    {
+        if (_eventService is null || _gameService is null || _teamService is null)
+        {
+            return;
+        }
+
+        ResultEventCombo.ItemsSource = _eventService.GetEvents();
+        ResultGameCombo.ItemsSource = _gameService.GetGames();
+        ResultTeamOneCombo.ItemsSource = _teamService.GetTeams();
+        ResultTeamTwoCombo.ItemsSource = _teamService.GetTeams();
+    }
+
     // ── Modal ─────────────────────────────────────────────────────────────
     /// <summary>
     /// Confirms the delete action for the currently active entity.
@@ -475,7 +521,6 @@ public partial class MainWindow : Window
 
                 var currentGame = BuildGameFromForm();
                 var gameSaveResult = await _gameService.SaveGameAsync(currentGame);
-                Console.WriteLine($"Selected game type: {currentGame.Type}, combo selection: {GameTypeCombo.SelectedItem}");
                 if (!gameSaveResult.IsSuccess)
                 {
                     ShowGameValidationErrors(gameSaveResult.Errors);
@@ -533,6 +578,7 @@ public partial class MainWindow : Window
         EventsPanel.IsVisible = panel == EventsPanel;
         GamesPanel.IsVisible = panel == GamesPanel;
         ResultsPanel.IsVisible = panel == ResultsPanel;
+        ReportsPanel.IsVisible = panel == ReportsPanel;
     }
 
     /// <summary>
@@ -571,32 +617,92 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Displays the results view placeholder.
+    /// Displays the results view and refreshes the combo-box lookups and result history.
     /// </summary>
-    private void ShowResults(object? sender, RoutedEventArgs e)
+    private async void ShowResults(object? sender, RoutedEventArgs e)
     {
         ShowOnly(ResultsPanel);
+        LoadResultLookups();
+        ResultStatusText.Text = "Select an event, game, and two different teams.";
+        await LoadResultsAsync();
     }
-
-    /// <summary>
-    /// Placeholder for saving paired result data.
-    /// </summary>
-    private void SaveResultPair(object? sender, RoutedEventArgs e)
+    
+    private async void ShowReports(object? sender, RoutedEventArgs e)
     {
+        ShowOnly(ReportsPanel);
+        // await LoadReportsAsync();
     }
 
     /// <summary>
-    /// Placeholder for clearing result entry controls.
+    /// Saves one paired result entry after reading the selected event, game, teams, and outcome from the UI.
+    /// </summary>
+    private async void SaveResultPair(object? sender, RoutedEventArgs e)
+    {
+        if (_resultService is null || _teamService is null)
+        {
+            return;
+        }
+
+        var selectedEvent = ResultEventCombo.SelectedItem as Event;
+        var selectedGame = ResultGameCombo.SelectedItem as Game;
+        var selectedTeamOne = ResultTeamOneCombo.SelectedItem as Team;
+        var selectedTeamTwo = ResultTeamTwoCombo.SelectedItem as Team;
+
+        var result = BuildResultFromForm(selectedEvent, selectedGame, selectedTeamOne, selectedTeamTwo);
+        var saveResult = await _resultService.SaveResultAsync(result);
+
+        if (!saveResult.IsSuccess)
+        {
+            var message = saveResult.Errors.TryGetValue("Outcome", out var outcomeMessage)
+                ? outcomeMessage
+                : saveResult.Errors.Values.FirstOrDefault() ?? saveResult.Message;
+            ResultStatusText.Text = message;
+            StatusText.Text = message;
+            return;
+        }
+
+        await _teamService.LoadTeamsAsync();
+        await LoadTeamsAsync(TeamSearchBox.Text);
+        await LoadResultsAsync();
+        LoadResultLookups();
+        ClearResultEntry();
+        ResultStatusText.Text = saveResult.Message;
+        StatusText.Text = saveResult.Message;
+    }
+
+    /// <summary>
+    /// Clears the selected result-entry controls so another result can be entered.
     /// </summary>
     private void ClearResultEntry(object? sender, RoutedEventArgs e)
     {
+        ClearResultEntry();
+        ResultStatusText.Text = "Result entry cleared.";
     }
 
     /// <summary>
-    /// Placeholder for deleting a selected result row.
+    /// Deletes the selected saved result row and refreshes the related team and result views.
     /// </summary>
-    private void DeleteSelectedResult(object? sender, RoutedEventArgs e)
+    private async void DeleteSelectedResult(object? sender, RoutedEventArgs e)
     {
+        if (_resultService is null || _teamService is null)
+        {
+            return;
+        }
+
+        if (ResultHistoryGrid.SelectedItem is not ResultView selectedResult)
+        {
+            ResultStatusText.Text = "Please select a saved result row to delete.";
+            StatusText.Text = "Please select a saved result row to delete.";
+            return;
+        }
+
+        await _resultService.DeleteResultAsync(selectedResult.MatchGroupId);
+        await _teamService.LoadTeamsAsync();
+        await LoadTeamsAsync(TeamSearchBox.Text);
+        await LoadResultsAsync();
+        LoadResultLookups();
+        ResultStatusText.Text = "Result row deleted successfully.";
+        StatusText.Text = "Result row deleted successfully.";
     }
 
     /// <summary>
@@ -605,6 +711,15 @@ public partial class MainWindow : Window
     private async void TeamSearchBox_OnTextChanged(object? sender, TextChangedEventArgs e)
     {
         await LoadTeamsAsync(TeamSearchBox.Text);
+    }
+    
+    /// <summary>
+    /// Clears the team search box and reloads the full cached event list.
+    /// </summary>
+    private async void ResetTeamFilters(object? sender, RoutedEventArgs e)
+    {
+        TeamSearchBox.Text = string.Empty;
+        await LoadTeamsAsync();
     }
 
     /// <summary>
@@ -856,5 +971,62 @@ public partial class MainWindow : Window
                     break;
             }
         }
+    }
+
+    // ── Result Form Helpers ─────────────────────────────────────────────────────────────
+    /// <summary>
+    /// Builds one Result model from the selected result-entry controls.
+    /// </summary>
+    private Result BuildResultFromForm(Event? selectedEvent, Game? selectedGame, Team? selectedTeamOne, Team? selectedTeamTwo)
+    {
+        var (teamAResult, teamBResult) = GetSelectedOutcome();
+
+        return new Result
+        {
+            EventId = selectedEvent?.Id ?? 0,
+            GameId = selectedGame?.Id ?? 0,
+            TeamAId = selectedTeamOne?.Id ?? 0,
+            TeamBId = selectedTeamTwo?.Id ?? 0,
+            TeamAResult = teamAResult,
+            TeamBResult = teamBResult
+        };
+    }
+
+    /// <summary>
+    /// Clears the result-entry controls so the next match result starts empty.
+    /// </summary>
+    private void ClearResultEntry()
+    {
+        ResultEventCombo.SelectedItem = null;
+        ResultGameCombo.SelectedItem = null;
+        ResultTeamOneCombo.SelectedItem = null;
+        ResultTeamTwoCombo.SelectedItem = null;
+        TeamOneWinnerRadio.IsChecked = false;
+        TeamTwoWinnerRadio.IsChecked = false;
+        DrawRadio.IsChecked = false;
+        ResultPreviewText.Text = "Winner gets +2. Draw gives both teams +1.";
+    }
+
+    /// <summary>
+    /// Converts the selected radio button state into the paired team outcomes that will be stored.
+    /// </summary>
+    private (string TeamAResult, string TeamBResult) GetSelectedOutcome()
+    {
+        if (TeamOneWinnerRadio.IsChecked == true)
+        {
+            return ("Win", "Loss");
+        }
+
+        if (TeamTwoWinnerRadio.IsChecked == true)
+        {
+            return ("Loss", "Win");
+        }
+
+        if (DrawRadio.IsChecked == true)
+        {
+            return ("Draw", "Draw");
+        }
+
+        return (string.Empty, string.Empty);
     }
 }

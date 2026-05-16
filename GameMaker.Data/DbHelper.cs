@@ -55,6 +55,20 @@ public class DbHelper
                                 Name TEXT NOT NULL UNIQUE,
                                 Type TEXT NOT NULL
                             );
+
+                            CREATE TABLE IF NOT EXISTS Results (
+                                MatchGroupId TEXT PRIMARY KEY,
+                                EventId INTEGER NOT NULL,
+                                GameId INTEGER NOT NULL,
+                                TeamAId INTEGER NOT NULL,
+                                TeamBId INTEGER NOT NULL,
+                                TeamAResult TEXT NOT NULL,
+                                TeamBResult TEXT NOT NULL,
+                                FOREIGN KEY (EventId) REFERENCES Events(Id),
+                                FOREIGN KEY (GameId) REFERENCES Games(Id),
+                                FOREIGN KEY (TeamAId) REFERENCES Teams(Id),
+                                FOREIGN KEY (TeamBId) REFERENCES Teams(Id)
+                            );
                             
                          """;
             await connection.ExecuteAsync(sql);

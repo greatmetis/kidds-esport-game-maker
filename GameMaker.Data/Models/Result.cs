@@ -4,10 +4,10 @@ namespace GameMaker.Data.Models;
 
 public class Result
 {
-    public Guid MatchGroupId { get; set; }
+    public string MatchGroupId { get; set; } = string.Empty;
     public string TeamAResult { get; set; } = string.Empty;
     public string TeamBResult { get; set; } = string.Empty;
-    
+
     // foreign keys
     public int EventId  { get; set; }
     public int GameId  { get; set; }
