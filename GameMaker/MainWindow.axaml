@@ -152,14 +152,12 @@
                                         <TextBlock Classes="heading" Text="ADD GAME"/>
                                     </StackPanel>
                                 </Button>
-                                <Button Margin="0,0,12,0"><StackPanel Orientation="Horizontal" Spacing="8">
-                                    <lucide:Lucide Icon="Trophy" Width="22" Height="22" StrokeBrush="#ff6fd8"/>
-                                    <TextBlock Classes="heading" Text="ENTER RESULT"/>
-                                </StackPanel></Button>
-                                <Button><StackPanel Orientation="Horizontal" Spacing="8">
-                                    <lucide:Lucide Icon="ChartBar" Width="22" Height="22" StrokeBrush="#ff6fd8"/>
-                                    <TextBlock Classes="heading" Text="VIEW REPORTS"/>
-                                </StackPanel></Button>
+                                <Button Click="ShowResults" Margin="0,0,12,0">
+                                    <StackPanel Orientation="Horizontal" Spacing="8" >
+                                        <lucide:Lucide Icon="Trophy" Width="22" Height="22" StrokeBrush="#ff6fd8"/>
+                                        <TextBlock Classes="heading" Text="ENTER RESULT"/>
+                                    </StackPanel>
+                                </Button>
                             </WrapPanel>
                             <TextBlock Text="RECENT RESULTS" FontSize="22" FontWeight="Bold"/>
                             <DataGrid x:Name="RecentResultsGrid" AutoGenerateColumns="False" Height="300" IsReadOnly="True">
@@ -346,21 +344,8 @@
                             </Border>
                         </Grid>
                         
-                        <!-- <StackPanel Grid.Row="4" Spacing="16"> -->
-                        <!--      -->
-                        <!--     <StackPanel Orientation="Horizontal" Spacing="18"> -->
-                        <!--         <Button Classes="primary" Click="SaveResultPair"><StackPanel Orientation="Horizontal" Spacing="8"><lucide:Lucide Icon="Save" Width="22" Height="22"/><TextBlock Classes="heading" Text="SAVE RESULT PAIR"/></StackPanel></Button> -->
-                        <!--         <Button Content="CLEAR" Click="ClearResultEntry"/> -->
-                        <!--         <Button Classes="danger" Click="DeleteSelectedResult"><StackPanel Orientation="Horizontal" Spacing="8"><lucide:Lucide Icon="Trash2" Width="22" Height="22"/><TextBlock Classes="heading" Text="DELETE SELECTED ROW"/></StackPanel></Button> -->
-                        <!--     </StackPanel> -->
-                        <!--     <TextBlock Text="All TEAM RESULTS" FontWeight="Bold"/> -->
-                        <!-- </StackPanel> -->
-                        
                         <StackPanel Grid.Row="4" Spacing="16">
-                            
                             <StackPanel Orientation="Vertical" Spacing="18">
-                                <!-- <Button Classes="primary" Click="SaveResultPair"><StackPanel Orientation="Horizontal" Spacing="8"><lucide:Lucide Icon="Save" Width="22" Height="22"/><TextBlock Classes="heading" Text="SAVE RESULT PAIR"/></StackPanel></Button> -->
-                                <!-- <Button Content="CLEAR" Click="ClearResultEntry"/> -->
                                 <TextBlock Text="All TEAM RESULTS" FontWeight="Bold"/>
                                 <Button Classes="danger" Click="DeleteSelectedResult">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
@@ -392,14 +377,97 @@
                     </Grid>
                        
                     <!-- ─────────────────────────── Reports ──────────────────────────────── -->
-                    <Grid x:Name="ReportsPanel" RowDefinitions="Auto,Auto,*,Auto" IsVisible="False">
+                    <Grid x:Name="ReportsPanel" RowDefinitions="Auto,Auto,Auto,*" IsVisible="False">
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <lucide:Lucide Icon="ChartBar" Width="32" Height="32" StrokeBrush="#ff6fd8"></lucide:Lucide>
                             <TextBlock Classes="heading" Text="REPORTS" FontSize="44" FontWeight="Bold"/>
                         </StackPanel>
+                        
+                        <Grid Grid.Row="1" ColumnDefinitions="*,Auto,*" ColumnSpacing="16" Margin="0,20,0,16">
+                            <StackPanel Orientation="Vertical" Spacing="12">
+                                <TextBlock x:Name="ReportStatusText" Text="Choose a report filter, then export the current view to CSV." VerticalAlignment="Center" Foreground="#ff6fd8" TextWrapping="Wrap"/>
+                                <ComboBox x:Name="ReportFilterCombo" SelectedIndex="0" SelectionChanged="ReportFilterCombo_OnSelectionChanged" />
+                                <ComboBox x:Name="ReportTeamCombo" Grid.Column="1" IsVisible="False" SelectionChanged="ReportTeamCombo_OnSelectionChanged" PlaceholderText="Select team" />
+                                <ComboBox x:Name="ReportEventCombo" Grid.Column="1" IsVisible="False" SelectionChanged="ReportEventCombo_OnSelectionChanged" PlaceholderText="Select Event" />
+                            </StackPanel>
+                            <Button Grid.Column="2" Classes="primary" HorizontalAlignment="Right" Click="ExportCurrentReport" >
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <lucide:Lucide Icon="Download" Width="20" Height="20" StrokeBrush="#ff6fd8"/>
+                                    <TextBlock Classes="heading" Text="EXPORT CSV"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        <TextBlock Grid.Row="2" x:Name="ReportPathText" Text="CSV files export to the current app base directory." Margin="0,0,0,16" TextWrapping="Wrap"/>
+                        <Grid Grid.Row="3">
+                        <!--Team Details - by competition points-->
+                            <StackPanel x:Name="TeamDetailsReportPanel" IsVisible="False" Spacing="12">
+                                <DataGrid x:Name="TeamDetailsReportGrid" AutoGenerateColumns="False" IsReadOnly="True">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Id" Binding="{ReflectionBinding Id}" Width="Auto" />
+                                        <DataGridTextColumn Header="Name" Binding="{ReflectionBinding Name}" Width="*" />
+                                        <DataGridTextColumn Header="Competition Points" Binding="{ReflectionBinding CompetitionPoints}" Width="Auto" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        <!--Results Details - by events-->
+                            <StackPanel x:Name="TeamResultsByEventReportPanel" IsVisible="true" Spacing="0">
+                                <Grid ColumnDefinitions="220,*" >
+                                    <Border BorderBrush="#47e35d" BorderThickness="1" Background="#0f0f0f" Padding="12">
+                                        <TextBlock Text="Event" FontSize="22" FontWeight="Bold" />
+                                    </Border>
+                                    <Border Grid.Column="1" BorderBrush="#47e35d" BorderThickness="1" Background="#000" Padding="12">
+                                        <TextBlock x:Name="ReportSelectedEventName" Text="Select an event" FontSize="22" FontWeight="Bold" Foreground="#ff6fd8" />
+                                    </Border>
+                                </Grid>
+                                <Grid ColumnDefinitions="220,*">
+                                    <Border BorderBrush="#47e35d" BorderThickness="1" Background="#0f0f0f" Padding="12">
+                                        <TextBlock Text="Date" FontSize="22" FontWeight="Bold" />
+                                    </Border>
+                                    <Border Grid.Column="1" BorderBrush="#47e35d" BorderThickness="1" Background="#000" Padding="12">
+                                        <TextBlock x:Name="ReportSelectedEventDate" Text="" FontSize="22" FontWeight="Bold" Foreground="#ff6fd8" />
+                                    </Border>
+                                </Grid>
+                                
+                                <Grid ColumnDefinitions="220,*" Margin="0,0,0,8">
+                                    <Border BorderBrush="#47e35d" BorderThickness="1" Background="#0f0f0f" Padding="12">
+                                        <TextBlock Text="Location" FontSize="22" FontWeight="Bold" />
+                                    </Border>
+                                    <Border Grid.Column="1" BorderBrush="#47e35d" BorderThickness="1" Background="#000" Padding="12">
+                                        <TextBlock x:Name="ReportSelectedEventLocation" Text="" FontSize="22" FontWeight="Bold" Foreground="#ff6fd8" />
+                                    </Border>
+                                </Grid>
+                                <DataGrid x:Name="TeamResultsByEventReportGrid" AutoGenerateColumns="False" IsReadOnly="True">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Game" Binding="{ReflectionBinding GameName}" Width="*" />
+                                        <DataGridTextColumn Header="Team A" Binding="{ReflectionBinding TeamAName}" Width="*" />
+                                        <DataGridTextColumn Header="Team B" Binding="{ReflectionBinding TeamBName}" Width="*" />
+                                        <DataGridTextColumn Header="Winner" Binding="{ReflectionBinding Winner}" Width="*" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        <!--Results Details - by Team-->
+                            <StackPanel x:Name="TeamResultsByTeamReportPanel" IsVisible="False" Spacing="12">
+                                <Grid ColumnDefinitions="220,*" Margin="0,0,0,8">
+                                    <Border BorderBrush="#47e35d" BorderThickness="1" Background="#0f0f0f" Padding="12">
+                                        <TextBlock Text="TEAM" FontSize="22" FontWeight="Bold" />
+                                    </Border>
+                                    <Border Grid.Column="1" BorderBrush="#47e35d" BorderThickness="1" Background="#000" Padding="12">
+                                        <TextBlock x:Name="ReportSelectedTeamText" Text="Select a team" FontSize="22" FontWeight="Bold" Foreground="#ff6fd8" />
+                                    </Border>
+                                </Grid>
+                                <DataGrid x:Name="TeamResultsByTeamReportGrid" AutoGenerateColumns="False" IsReadOnly="True">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="OPPOSITION" Binding="{ReflectionBinding Opposition}" Width="*" />
+                                        <DataGridTextColumn Header="EVENT" Binding="{ReflectionBinding Event}" Width="*" />
+                                        <DataGridTextColumn Header="GAME" Binding="{ReflectionBinding Game}" Width="*" />
+                                        <DataGridTextColumn Header="RESULT" Binding="{ReflectionBinding Result}" Width="*" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Grid>
                     </Grid>
                 </Grid>
-                <!--Footer-->
+                <!-- ─────────────────────────── Footer ──────────────────────────────── -->
                 <Border Grid.Row="2" Grid.ColumnSpan="2" BorderBrush="#47e35d" BorderThickness="0,2,0,0" Padding="16,0">
                         <DockPanel>
                                 <TextBlock x:Name="StatusText" Text="READY." VerticalAlignment="Center" Margin="0,0,16,0"/>

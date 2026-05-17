@@ -32,12 +32,7 @@ public partial class App : Application
                 ?? throw new InvalidOperationException("\"DefaultConnection\" string not found in the appsettings.json file");
             
             
-            var appDataFolder = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "GameMaker");
-            Directory.CreateDirectory(appDataFolder);
-
-            var dbFilePath = Path.Combine(appDataFolder, "kidd.esport.db");
+            var dbFilePath = Path.Combine(AppContext.BaseDirectory, "kidd.esport.db");
             var connectionStringBuilder = new SqliteConnectionStringBuilder(configuredConnectionString)
             {
                 DataSource = dbFilePath

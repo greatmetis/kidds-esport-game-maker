@@ -38,6 +38,8 @@ public partial class MainWindow : Window
     private GameService? _gameService;
     // Handles validated result business logic and stays null in preview mode.
     private ResultService? _resultService;
+    // Builds report rows and exports the current report to CSV files.
+    private readonly ReportService _reportService = new();
     // Provides the fixed game type options shown in the game modal.
     private static readonly IReadOnlyList<string> GameTypeOptions = ["Team", "Solo"];
     // Tracks which modal content is currently active so the save button can route to the right handler.
@@ -63,6 +65,10 @@ public partial class MainWindow : Window
         // setup static combo box options that are needed in both runtime and preview modes
         GameTypeCombo.ItemsSource = GameTypeOptions;
         GameTypeCombo.SelectedIndex = 0;
+        ReportFilterCombo.ItemsSource = _reportService.GetReportOptions();
+        ReportFilterCombo.SelectedIndex = 0;
+        ReportTeamCombo.ItemsSource = Array.Empty<Team>();
+        ReportPathText.Text = $"CSV files export to: {Path.Combine(AppContext.BaseDirectory, "Export csv")}";
     }
 
     /// <summary>
@@ -73,9 +79,8 @@ public partial class MainWindow : Window
         _connectionFactory = factory;
         _dbHelper = new DbHelper(_connectionFactory);
         _databasePath = databasePath;
-        _exportFolderPath = Path.Combine(
-            AppContext.BaseDirectory,
-            config["ApplicationSettings:ExportFolder"] ?? "Exports");
+        _exportFolderPath = Path.Combine(AppContext.BaseDirectory, "Export csv");
+        ReportPathText.Text = $"CSV files export to: {_exportFolderPath}";
 
         DatabaseStatusText.Text = "DB: Starting database initialisation...";
         StatusText.Text = "DB: CHECKING";
@@ -579,6 +584,7 @@ public partial class MainWindow : Window
         GamesPanel.IsVisible = panel == GamesPanel;
         ResultsPanel.IsVisible = panel == ResultsPanel;
         ReportsPanel.IsVisible = panel == ReportsPanel;
+        StatusText.Text = "";
     }
 
     /// <summary>
@@ -630,7 +636,206 @@ public partial class MainWindow : Window
     private async void ShowReports(object? sender, RoutedEventArgs e)
     {
         ShowOnly(ReportsPanel);
-        // await LoadReportsAsync();
+        ReportStatusText.Text = "Choose a report filter, then export the current view to CSV.";
+        await LoadReportsAsync();
+    }
+
+    /// <summary>
+    /// Shows one report subpanel and hides the others.
+    /// </summary>
+    private void ShowOnlyReportPanel(Control panel)
+    {
+        TeamDetailsReportPanel.IsVisible = panel == TeamDetailsReportPanel;
+        TeamResultsByEventReportPanel.IsVisible = panel == TeamResultsByEventReportPanel;
+        TeamResultsByTeamReportPanel.IsVisible = panel == TeamResultsByTeamReportPanel;
+    }
+
+    /// <summary>
+    /// Loads the currently selected report option into the reports grid.
+    /// </summary>
+    private async Task LoadReportsAsync()
+    {
+        if (_teamService is null || _resultService is null)
+        {
+            return;
+        }
+        // load teams and event to dropdowns for relevant reports
+        var teams = _teamService.GetTeams();
+        var events = _eventService.GetEvents();
+        ReportTeamCombo.ItemsSource = teams;
+        ReportEventCombo.ItemsSource = events;
+
+        if (ReportTeamCombo.SelectedItem is not Team && teams.Count > 0)
+        {
+            ReportTeamCombo.SelectedItem = teams[0];
+        }
+
+        var reportOption = ReportFilterCombo.SelectedItem as string ?? ReportService.TeamDetailsByPoints;
+
+        switch (reportOption)
+        {
+            case ReportService.TeamDetailsByPoints:
+                ReportTeamCombo.IsVisible = false;
+                ShowOnlyReportPanel(TeamDetailsReportPanel);
+                TeamDetailsReportGrid.ItemsSource = _reportService.BuildTeamDetailsReport(teams);
+                ReportStatusText.Text = "Team details report ordered by competition points.";
+                break;
+
+            case ReportService.TeamResultsByEvent:
+                ReportTeamCombo.IsVisible = false;
+                ReportEventCombo.IsVisible = true;
+                ShowOnlyReportPanel(TeamResultsByEventReportPanel);
+                // TeamResultsByEventReportGrid.ItemsSource = _reportService.BuildTeamResultsByEventReport(_resultService.GetResults());
+                ReportStatusText.Text = "Team results report ordered by event.";
+                break;
+
+            case ReportService.TeamResultsByTeam:
+                ReportTeamCombo.IsVisible = true;
+                ReportEventCombo.IsVisible = false;
+                ShowOnlyReportPanel(TeamResultsByTeamReportPanel);
+                await LoadTeamResultsByTeamReportAsync();
+                break;
+        }
+
+        await Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Loads the selected-team report heading and rows for the Team Results — Ordered by Team filter.
+    /// </summary>
+    private async Task LoadTeamResultsByTeamReportAsync()
+    {
+        if (_resultService is null)
+        {
+            return;
+        }
+
+        if (ReportTeamCombo.SelectedItem is not Team selectedTeam)
+        {
+            ReportSelectedTeamText.Text = "Select a team";
+            TeamResultsByTeamReportGrid.ItemsSource = Array.Empty<TeamResultsByTeamReportRow>();
+            ReportStatusText.Text = "Select a team to view its results report.";
+            return;
+        }
+
+        ReportSelectedTeamText.Text = selectedTeam.Name;
+        TeamResultsByTeamReportGrid.ItemsSource = _reportService.BuildTeamResultsByTeamReport(_resultService.GetResults(), selectedTeam.Name);
+        ReportStatusText.Text = $"Showing match results for {selectedTeam.Name}.";
+        await Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Loads the selected-team report heading and rows for the Team Results — Ordered by Team filter.
+    /// </summary>
+    private async Task LoadTeamResultsByEventAsync()
+    {
+        if (_resultService is null)
+        {
+            return;
+        }
+
+        if (ReportEventCombo.SelectedItem is not Event selectedEvent)
+        {
+            ReportSelectedTeamText.Text = "Select an event";
+            TeamResultsByEventReportGrid.ItemsSource = Array.Empty<TeamResultsByEventReportRow>();
+            ReportStatusText.Text = "Select an event to view its results report.";
+            return;
+        }
+        ReportSelectedEventName.Text = selectedEvent.Name;
+        ReportSelectedEventDate.Text = selectedEvent.Date.ToString("dd-MMM-yyyy");
+        ReportSelectedEventLocation.Text = selectedEvent.EventLocation;
+        TeamResultsByEventReportGrid.ItemsSource = _reportService.BuildTeamResultsByEventReport(_resultService.GetResults(),selectedEvent.Name);
+        ReportStatusText.Text = $"Showing match results for {selectedEvent.Name}.";
+        await Task.CompletedTask;
+        
+    }
+    
+    
+    /// <summary>
+    /// Reloads the reports grid when the selected report filter changes.
+    /// </summary>
+    private async void ReportFilterCombo_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        await LoadReportsAsync();
+    }
+
+    /// <summary>
+    /// Reloads the team-ordered report when a different team is selected.
+    /// </summary>
+    private async void ReportTeamCombo_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if ((ReportFilterCombo.SelectedItem as string) == ReportService.TeamResultsByTeam)
+        {
+            await LoadTeamResultsByTeamReportAsync();
+        }
+    }
+    
+    /// <summary>
+    /// Reloads the team-ordered report when a different team is selected.
+    /// </summary>
+    private async void ReportEventCombo_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if ((ReportFilterCombo.SelectedItem as string) == ReportService.TeamResultsByEvent)
+        {
+            await LoadTeamResultsByEventAsync();
+        }
+    }
+
+    /// <summary>
+    /// Exports the currently selected report view to a CSV file in the current app base directory.
+    /// </summary>
+    private async void ExportCurrentReport(object? sender, RoutedEventArgs e)
+    {
+        var reportOption = ReportFilterCombo.SelectedItem as string ?? ReportService.TeamDetailsByPoints;
+        System.Collections.IEnumerable? currentRows = reportOption switch
+        {
+            ReportService.TeamDetailsByPoints => TeamDetailsReportGrid.ItemsSource as System.Collections.IEnumerable,
+            ReportService.TeamResultsByEvent => TeamResultsByEventReportGrid.ItemsSource as System.Collections.IEnumerable,
+            ReportService.TeamResultsByTeam => TeamResultsByTeamReportGrid.ItemsSource as System.Collections.IEnumerable,
+            _ => null
+        };
+
+        if (currentRows is null)
+        {
+            ReportStatusText.Text = "There is no report data to export.";
+            StatusText.Text = "";
+            return;
+        }
+
+        Directory.CreateDirectory(_exportFolderPath);
+        var exportPath = _reportService.BuildExportFilePath(_exportFolderPath, reportOption);
+        List<string> preambleLines = null;
+        // add preamble line for team results by team report && event report to clarify in spreadsheet
+        if (reportOption == ReportService.TeamResultsByTeam && ReportTeamCombo.SelectedItem is Team selectedTeam)
+        {
+            preambleLines =
+            [
+                $"TEAM : {selectedTeam.Name}"
+            ];
+        }
+        
+        if (reportOption == ReportService.TeamResultsByEvent &&
+            ReportEventCombo.SelectedItem is Event selectedEvent)
+        {
+            preambleLines =
+            [
+                $"EVENT : {selectedEvent.Name}",
+                $"DATE : {selectedEvent.Date:dd-MMM-yyyy}",
+                $"LOCATION : {selectedEvent.EventLocation}"
+            ];
+        }
+        
+        try
+        {
+            var savedPath = await _reportService.ExportToCsvAsync(currentRows, exportPath, true, preambleLines);
+            ReportStatusText.Text = $"CSV exported successfully";
+            StatusText.Text = $"CSV exported successfully: {savedPath}";
+        }
+        catch (Exception ex)
+        {
+            ReportStatusText.Text = $"CSV export failed.";
+            StatusText.Text = $"Error: {ex.Message}";
+        }
     }
 
     /// <summary>
@@ -657,7 +862,7 @@ public partial class MainWindow : Window
                 ? outcomeMessage
                 : saveResult.Errors.Values.FirstOrDefault() ?? saveResult.Message;
             ResultStatusText.Text = message;
-            StatusText.Text = message;
+            StatusText.Text = "";
             return;
         }
 
