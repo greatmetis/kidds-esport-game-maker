@@ -259,14 +259,14 @@
                                 <Button Content="Reset" FontSize="18" Click="ResetEventFilters" />
                             </StackPanel>
                         </Grid>
-                        <StackPanel Grid.Row="2" Spacing="12">
+                        <Grid Grid.Row="2" RowDefinitions="Auto,*" RowSpacing="12">
                             <StackPanel Orientation="Horizontal" Spacing="12">
                                 <Button Classes="primary" Click="OpenAddEvent"><StackPanel Orientation="Horizontal" Spacing="8"><lucide:Lucide Icon="Plus" Width="22" Height="22"/><TextBlock Classes="heading" Text="ADD EVENT"/></StackPanel></Button>
                                 <Button Click="EditEvent"><StackPanel Orientation="Horizontal" Spacing="8"><lucide:Lucide Icon="Pencil" Width="22" Height="22"/><TextBlock Classes="heading" Text="EDIT EVENT"/></StackPanel></Button>
                                 <Button Classes="danger" Click="DeleteEvent"><StackPanel Orientation="Horizontal" Spacing="8"><lucide:Lucide Icon="Trash2" Width="22" Height="22"/><TextBlock Classes="heading" Text="DELETE EVENT"/></StackPanel></Button>
                             </StackPanel>
-                            <DataGrid x:Name="EventsGrid" AutoGenerateColumns="True" IsReadOnly="True"/>
-                        </StackPanel>
+                            <DataGrid Grid.Row="1" x:Name="EventsGrid" AutoGenerateColumns="True" IsReadOnly="True"/>
+                        </Grid>
                         <TextBlock Grid.Row="3" Text="Events store their location directly in the event record." TextWrapping="Wrap" Margin="0,16,0,0"/>
                     </Grid>
                     
@@ -282,19 +282,19 @@
                                 <Button Content="Reset" FontSize="18" Click="ResetGameFilters" />
                             </StackPanel>
                         </Grid>
-                        <StackPanel Grid.Row="2" Spacing="12">
+                        <Grid Grid.Row="2" RowDefinitions="Auto,*" RowSpacing="12">
                             <StackPanel Orientation="Horizontal" Spacing="12">
                                 <Button Classes="primary" Click="OpenAddGame"><StackPanel Orientation="Horizontal" Spacing="8"><lucide:Lucide Icon="Plus" Width="22" Height="22"/><TextBlock Classes="heading" Text="ADD GAME"/></StackPanel></Button>
                                 <Button Click="EditGame"><StackPanel Orientation="Horizontal" Spacing="8"><lucide:Lucide Icon="Pencil" Width="22" Height="22"/><TextBlock Classes="heading" Text="EDIT GAME"/></StackPanel></Button>
                                 <Button Classes="danger" Click="DeleteGame"><StackPanel Orientation="Horizontal" Spacing="8"><lucide:Lucide Icon="Trash2" Width="22" Height="22"/><TextBlock Classes="heading" Text="DELETE GAME"/></StackPanel></Button>
                             </StackPanel>
-                            <DataGrid x:Name="GamesGrid" AutoGenerateColumns="True" IsReadOnly="True"/>
-                        </StackPanel>
+                            <DataGrid Grid.Row="1" x:Name="GamesGrid" AutoGenerateColumns="True" IsReadOnly="True"/>
+                        </Grid>
                         <TextBlock Grid.Row="3" Text="Games store their type directly in the game record." TextWrapping="Wrap" Margin="0,16,0,0"/>
                     </Grid>
 
                     <!-- ─────────────────────────── Results ──────────────────────────────── -->
-                    <Grid x:Name="ResultsPanel" RowDefinitions="Auto,Auto,Auto,Auto,Auto,*" IsVisible="False">
+                    <Grid x:Name="ResultsPanel" RowDefinitions="Auto,Auto,*" RowSpacing="16" IsVisible="False">
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <lucide:Lucide Icon="Swords" Width="32" Height="32" StrokeBrush="#ff6fd8"></lucide:Lucide>
                             <TextBlock Classes="heading" Text="ENTER TEAM RESULT" FontSize="44" FontWeight="Bold"/>
@@ -344,10 +344,9 @@
                             </Border>
                         </Grid>
                         
-                        <StackPanel Grid.Row="4" Spacing="16">
-                            <StackPanel Orientation="Vertical" Spacing="18">
-                                <TextBlock Text="All TEAM RESULTS" FontWeight="Bold"/>
-                                <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Grid Grid.Row="2" RowDefinitions="Auto,Auto,*" RowSpacing="16">
+                            <TextBlock Text="All TEAM RESULTS" FontWeight="Bold"/>
+                            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12">
                                 <Button Classes="danger" Click="EditSelectedResult">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <lucide:Lucide Icon="Pencil" Width="22" Height="22"/>
@@ -361,26 +360,23 @@
                                         <TextBlock Classes="heading" Text="DELETE SELECTED"/>
                                     </StackPanel>
                                 </Button>
-                                </StackPanel>                                
-                                <DataGrid x:Name="ResultHistoryGrid" AutoGenerateColumns="False" IsReadOnly="True" Margin="0,16,0,0">
-                                    <DataGrid.Columns>
-                                        <DataGridTextColumn Header="Event" Binding="{ReflectionBinding EventName}" Width="*" />
-                                        <DataGridTextColumn Header="Game" Binding="{ReflectionBinding GameName}" Width="*" />
-                                        <DataGridTextColumn Header="Team A" Binding="{ReflectionBinding TeamAName}" Width="*" />
-                                        <DataGridTextColumn Header="Team B" Binding="{ReflectionBinding TeamBName}" Width="*" />
-                                        <DataGridTemplateColumn Header="Winner" Width="*" >
-                                            <DataGridTemplateColumn.CellTemplate>
-                                                <DataTemplate>
-                                                    <TextBlock Text="{ReflectionBinding WinnerName}" Foreground="#ff6fd8" />
-                                                </DataTemplate>
-                                            </DataGridTemplateColumn.CellTemplate>
-                                        </DataGridTemplateColumn>
-                                    </DataGrid.Columns>
-                                </DataGrid>
                             </StackPanel>
-                            
-                            
-                        </StackPanel>
+                            <DataGrid Grid.Row="2" x:Name="ResultHistoryGrid" AutoGenerateColumns="False" IsReadOnly="True" Margin="0,0,0,0">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Event" Binding="{ReflectionBinding EventName}" Width="*" />
+                                    <DataGridTextColumn Header="Game" Binding="{ReflectionBinding GameName}" Width="*" />
+                                    <DataGridTextColumn Header="Team A" Binding="{ReflectionBinding TeamAName}" Width="*" />
+                                    <DataGridTextColumn Header="Team B" Binding="{ReflectionBinding TeamBName}" Width="*" />
+                                    <DataGridTemplateColumn Header="Winner" Width="*" >
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{ReflectionBinding WinnerName}" Foreground="#ff6fd8" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
                         
                     </Grid>
                        
@@ -408,7 +404,7 @@
                         <TextBlock Grid.Row="2" x:Name="ReportPathText" Text="CSV files export to the current app base directory." Margin="0,0,0,16" TextWrapping="Wrap"/>
                         <Grid Grid.Row="3">
                         <!--Team Details - by competition points-->
-                            <StackPanel x:Name="TeamDetailsReportPanel" IsVisible="False" Spacing="12">
+                            <Grid x:Name="TeamDetailsReportPanel" IsVisible="False">
                                 <DataGrid x:Name="TeamDetailsReportGrid" AutoGenerateColumns="False" IsReadOnly="True">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="Id" Binding="{ReflectionBinding Id}" Width="Auto" />
@@ -416,9 +412,9 @@
                                         <DataGridTextColumn Header="Competition Points" Binding="{ReflectionBinding CompetitionPoints}" Width="Auto" />
                                     </DataGrid.Columns>
                                 </DataGrid>
-                            </StackPanel>
+                            </Grid>
                         <!--Results Details - by events-->
-                            <StackPanel x:Name="TeamResultsByEventReportPanel" IsVisible="true" Spacing="0">
+                            <Grid x:Name="TeamResultsByEventReportPanel" IsVisible="true" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="0">
                                 <Grid ColumnDefinitions="220,*" >
                                     <Border BorderBrush="#47e35d" BorderThickness="1" Background="#0f0f0f" Padding="12">
                                         <TextBlock Text="Event" FontSize="22" FontWeight="Bold" />
@@ -427,7 +423,7 @@
                                         <TextBlock x:Name="ReportSelectedEventName" Text="Select an event" FontSize="22" FontWeight="Bold" Foreground="#ff6fd8" />
                                     </Border>
                                 </Grid>
-                                <Grid ColumnDefinitions="220,*">
+                                <Grid Grid.Row="1" ColumnDefinitions="220,*">
                                     <Border BorderBrush="#47e35d" BorderThickness="1" Background="#0f0f0f" Padding="12">
                                         <TextBlock Text="Date" FontSize="22" FontWeight="Bold" />
                                     </Border>
@@ -436,7 +432,7 @@
                                     </Border>
                                 </Grid>
                                 
-                                <Grid ColumnDefinitions="220,*" Margin="0,0,0,8">
+                                <Grid Grid.Row="2" ColumnDefinitions="220,*" Margin="0,0,0,8">
                                     <Border BorderBrush="#47e35d" BorderThickness="1" Background="#0f0f0f" Padding="12">
                                         <TextBlock Text="Location" FontSize="22" FontWeight="Bold" />
                                     </Border>
@@ -444,7 +440,7 @@
                                         <TextBlock x:Name="ReportSelectedEventLocation" Text="" FontSize="22" FontWeight="Bold" Foreground="#ff6fd8" />
                                     </Border>
                                 </Grid>
-                                <DataGrid x:Name="TeamResultsByEventReportGrid" AutoGenerateColumns="False" IsReadOnly="True">
+                                <DataGrid Grid.Row="3" x:Name="TeamResultsByEventReportGrid" AutoGenerateColumns="False" IsReadOnly="True">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="Game" Binding="{ReflectionBinding GameName}" Width="*" />
                                         <DataGridTextColumn Header="Team A" Binding="{ReflectionBinding TeamAName}" Width="*" />
@@ -452,9 +448,9 @@
                                         <DataGridTextColumn Header="Winner" Binding="{ReflectionBinding Winner}" Width="*" />
                                     </DataGrid.Columns>
                                 </DataGrid>
-                            </StackPanel>
+                            </Grid>
                         <!--Results Details - by Team-->
-                            <StackPanel x:Name="TeamResultsByTeamReportPanel" IsVisible="False" Spacing="12">
+                            <Grid x:Name="TeamResultsByTeamReportPanel" IsVisible="False" RowDefinitions="Auto,*" RowSpacing="12">
                                 <Grid ColumnDefinitions="220,*" Margin="0,0,0,8">
                                     <Border BorderBrush="#47e35d" BorderThickness="1" Background="#0f0f0f" Padding="12">
                                         <TextBlock Text="TEAM" FontSize="22" FontWeight="Bold" />
@@ -463,7 +459,7 @@
                                         <TextBlock x:Name="ReportSelectedTeamText" Text="Select a team" FontSize="22" FontWeight="Bold" Foreground="#ff6fd8" />
                                     </Border>
                                 </Grid>
-                                <DataGrid x:Name="TeamResultsByTeamReportGrid" AutoGenerateColumns="False" IsReadOnly="True">
+                                <DataGrid Grid.Row="1" x:Name="TeamResultsByTeamReportGrid" AutoGenerateColumns="False" IsReadOnly="True">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="OPPOSITION" Binding="{ReflectionBinding Opposition}" Width="*" />
                                         <DataGridTextColumn Header="EVENT" Binding="{ReflectionBinding Event}" Width="*" />
@@ -471,7 +467,7 @@
                                         <DataGridTextColumn Header="RESULT" Binding="{ReflectionBinding Result}" Width="*" />
                                     </DataGrid.Columns>
                                 </DataGrid>
-                            </StackPanel>
+                            </Grid>
                         </Grid>
                     </Grid>
                 </Grid>
