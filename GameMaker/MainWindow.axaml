@@ -347,13 +347,21 @@
                         <StackPanel Grid.Row="4" Spacing="16">
                             <StackPanel Orientation="Vertical" Spacing="18">
                                 <TextBlock Text="All TEAM RESULTS" FontWeight="Bold"/>
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                <Button Classes="danger" Click="EditSelectedResult">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <lucide:Lucide Icon="Pencil" Width="22" Height="22"/>
+                                        <TextBlock Classes="heading" Text="Edit SELECTED"/>
+                                    </StackPanel>
+
+                                </Button>
                                 <Button Classes="danger" Click="DeleteSelectedResult">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <lucide:Lucide Icon="Trash2" Width="22" Height="22"/>
                                         <TextBlock Classes="heading" Text="DELETE SELECTED"/>
                                     </StackPanel>
                                 </Button>
-                                
+                                </StackPanel>                                
                                 <DataGrid x:Name="ResultHistoryGrid" AutoGenerateColumns="False" IsReadOnly="True" Margin="0,16,0,0">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="Event" Binding="{ReflectionBinding EventName}" Width="*" />

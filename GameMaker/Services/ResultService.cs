@@ -38,6 +38,7 @@ public class ResultService
 
     /// <summary>
     /// Validates one result entry, saves it through the repository, and refreshes the cached history.
+    /// - Validation includes checking for missing fields, same team selected for both sides, and valid match outcome.
     /// </summary>
     public async Task<FormSaveResult> SaveResultAsync(Result result)
     {
@@ -49,10 +50,38 @@ public class ResultService
 
         try
         {
-            result.MatchGroupId = Guid.NewGuid().ToString();
-            await _repository.SaveResultAsync(result);
+            var matchExists = await _repository.MatchExistsAsync(
+                result.EventId,
+                result.GameId,
+                result.TeamAId,
+                result.TeamBId,
+                string.IsNullOrWhiteSpace(result.MatchGroupId) ? null : result.MatchGroupId);
+
+            if (matchExists)
+            {
+                return FormSaveResult.Failure(
+                    new Dictionary<string, string>
+                    {
+                        ["Match"] = "The match has existed."
+                    },
+                    "The match has existed.");
+            }
+
+            var isNewResult = string.IsNullOrWhiteSpace(result.MatchGroupId);
+            if (isNewResult)
+            {
+                result.MatchGroupId = Guid.NewGuid().ToString();
+                await _repository.SaveResultAsync(result);
+            }
+            else
+            {
+                await _repository.UpdateResultAsync(result);
+            }
+
             await LoadResultsAsync();
-            return FormSaveResult.Success("Result pair saved successfully.");
+            return FormSaveResult.Success(isNewResult
+                ? "Result pair saved successfully."
+                : "Result pair updated successfully.");
         }
         catch (Exception ex)
         {

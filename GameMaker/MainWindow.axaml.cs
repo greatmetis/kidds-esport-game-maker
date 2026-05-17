@@ -44,12 +44,11 @@ public partial class MainWindow : Window
     private static readonly IReadOnlyList<string> GameTypeOptions = ["Team", "Solo"];
     // Tracks which modal content is currently active so the save button can route to the right handler.
     private string _modalMode = string.Empty;
-    // Stores the currently selected team id when the modal is used for editing an existing row.
+    // Stores the currently selected team id, event id, or game id when the modal is used for editing an existing row.
     private int? _editingTeamId;
-    // Stores the currently selected event id when the modal is used for editing an existing row.
     private int? _editingEventId;
-    // Stores the currently selected game id when the modal is used for editing an existing row.
     private int? _editingGameId;
+    private string? _editingResultId;
 
     /// <summary>
     /// Creates the window in preview mode so the Avalonia designer can render the UI without runtime services.
@@ -655,7 +654,7 @@ public partial class MainWindow : Window
     /// </summary>
     private async Task LoadReportsAsync()
     {
-        if (_teamService is null || _resultService is null)
+        if (_teamService is null || _resultService is null || _eventService is null)
         {
             return;
         }
@@ -804,7 +803,7 @@ public partial class MainWindow : Window
 
         Directory.CreateDirectory(_exportFolderPath);
         var exportPath = _reportService.BuildExportFilePath(_exportFolderPath, reportOption);
-        List<string> preambleLines = null;
+        List<string>? preambleLines = null;
         // add preamble line for team results by team report && event report to clarify in spreadsheet
         if (reportOption == ReportService.TeamResultsByTeam && ReportTeamCombo.SelectedItem is Team selectedTeam)
         {
@@ -839,7 +838,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Saves one paired result entry after reading the selected event, game, teams, and outcome from the UI.
+    /// Saves one new or edited result entry after reading the selected event, game, teams, and outcome from the UI.
     /// </summary>
     private async void SaveResultPair(object? sender, RoutedEventArgs e)
     {
@@ -860,6 +859,8 @@ public partial class MainWindow : Window
         {
             var message = saveResult.Errors.TryGetValue("Outcome", out var outcomeMessage)
                 ? outcomeMessage
+                : saveResult.Errors.TryGetValue("Match", out var matchMessage)
+                    ? matchMessage
                 : saveResult.Errors.Values.FirstOrDefault() ?? saveResult.Message;
             ResultStatusText.Text = message;
             StatusText.Text = "";
@@ -885,6 +886,30 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
+    /// Loads the selected saved result row back into the result-entry controls for inline editing.
+    /// </summary>
+    private async void EditSelectedResult(object? sender, RoutedEventArgs e)
+    {
+        if (_resultService is null || _teamService is null || _eventService is null || _gameService is null)
+        {
+            return;
+        }
+        
+        if (ResultHistoryGrid.SelectedItem is not ResultView selectedResult)
+        {
+            ResultStatusText.Text = "Please select a saved result row to edit.";
+            StatusText.Text = "";
+            return;
+        }
+        
+        _editingResultId = selectedResult.MatchGroupId;
+        LoadSelectedResultIntoForm(selectedResult);
+        ResultStatusText.Text = "Editing saved result. Update the values, then click Save.";
+        StatusText.Text = "";
+        ShowOnly(ResultsPanel);
+    }
+
+    /// <summary>
     /// Deletes the selected saved result row and refreshes the related team and result views.
     /// </summary>
     private async void DeleteSelectedResult(object? sender, RoutedEventArgs e)
@@ -897,7 +922,7 @@ public partial class MainWindow : Window
         if (ResultHistoryGrid.SelectedItem is not ResultView selectedResult)
         {
             ResultStatusText.Text = "Please select a saved result row to delete.";
-            StatusText.Text = "Please select a saved result row to delete.";
+            StatusText.Text = "";
             return;
         }
 
@@ -1180,7 +1205,7 @@ public partial class MainWindow : Window
 
     // ── Result Form Helpers ─────────────────────────────────────────────────────────────
     /// <summary>
-    /// Builds one Result model from the selected result-entry controls.
+    /// Builds one Result model from the selected result-entry controls, including the current edit id when present.
     /// </summary>
     private Result BuildResultFromForm(Event? selectedEvent, Game? selectedGame, Team? selectedTeamOne, Team? selectedTeamTwo)
     {
@@ -1188,6 +1213,7 @@ public partial class MainWindow : Window
 
         return new Result
         {
+            MatchGroupId = _editingResultId ?? string.Empty,
             EventId = selectedEvent?.Id ?? 0,
             GameId = selectedGame?.Id ?? 0,
             TeamAId = selectedTeamOne?.Id ?? 0,
@@ -1202,6 +1228,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void ClearResultEntry()
     {
+        _editingResultId = null;
         ResultEventCombo.SelectedItem = null;
         ResultGameCombo.SelectedItem = null;
         ResultTeamOneCombo.SelectedItem = null;
@@ -1210,6 +1237,27 @@ public partial class MainWindow : Window
         TeamTwoWinnerRadio.IsChecked = false;
         DrawRadio.IsChecked = false;
         ResultPreviewText.Text = "Winner gets +2. Draw gives both teams +1.";
+    }
+
+    /// <summary>
+    /// Loads one saved result row back into the result-entry controls so it can be edited inline.
+    /// </summary>
+    private void LoadSelectedResultIntoForm(ResultView selectedResult)
+    {
+        if (_teamService is null || _eventService is null || _gameService is null)
+        {
+            return;
+        }
+
+        ResultEventCombo.SelectedItem = _eventService.GetEvents().FirstOrDefault(eventItem => eventItem.Id == selectedResult.EventId);
+        ResultGameCombo.SelectedItem = _gameService.GetGames().FirstOrDefault(gameItem => gameItem.Id == selectedResult.GameId);
+        ResultTeamOneCombo.SelectedItem = _teamService.GetTeams().FirstOrDefault(team => team.Id == selectedResult.TeamAId);
+        ResultTeamTwoCombo.SelectedItem = _teamService.GetTeams().FirstOrDefault(team => team.Id == selectedResult.TeamBId);
+
+        TeamOneWinnerRadio.IsChecked = selectedResult.TeamAResult == "Win";
+        TeamTwoWinnerRadio.IsChecked = selectedResult.TeamBResult == "Win";
+        DrawRadio.IsChecked = selectedResult.TeamAResult == "Draw" && selectedResult.TeamBResult == "Draw";
+        ResultPreviewText.Text = "Editing the selected match result.";
     }
 
     /// <summary>

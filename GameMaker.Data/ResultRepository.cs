@@ -21,6 +21,10 @@ public class ResultRepository
         const string sql = """
                            SELECT
                                r.MatchGroupId,
+                               r.EventId,
+                               r.GameId,
+                               r.TeamAId,
+                               r.TeamBId,
                                e.Name AS EventName,
                                g.Name AS GameName,
                                teamA.Name AS TeamAName,
@@ -38,6 +42,37 @@ public class ResultRepository
         await using var conn = _connectionFactory.GetConnection();
         var results = await conn.QueryAsync<ResultView>(sql);
         return results.ToList();
+    }
+
+    /// <summary>
+    /// Checks whether the same event, game, and team pairing already exists, regardless of team order.
+    /// </summary>
+    public async Task<bool> MatchExistsAsync(int eventId, int gameId, int teamAId, int teamBId, string? excludeMatchGroupId = null)
+    {
+        const string sql = """
+                           SELECT COUNT(1)
+                           FROM Results
+                           WHERE EventId = @EventId
+                             AND GameId = @GameId
+                             AND (
+                                 (TeamAId = @TeamAId AND TeamBId = @TeamBId)
+                                 OR
+                                 (TeamAId = @TeamBId AND TeamBId = @TeamAId)
+                             )
+                             AND (@ExcludeMatchGroupId IS NULL OR MatchGroupId <> @ExcludeMatchGroupId);
+                           """;
+
+        await using var conn = _connectionFactory.GetConnection();
+        var count = await conn.ExecuteScalarAsync<long>(sql, new
+        {
+            EventId = eventId,
+            GameId = gameId,
+            TeamAId = teamAId,
+            TeamBId = teamBId,
+            ExcludeMatchGroupId = excludeMatchGroupId
+        });
+
+        return count > 0;
     }
 
     /// <summary>
@@ -71,6 +106,92 @@ public class ResultRepository
             }, transaction);
 
             await conn.ExecuteAsync(updatePointsSql, new
+            {
+                TeamId = result.TeamBId,
+                PointsChange = GetPointsForResult(result.TeamBResult)
+            }, transaction);
+
+            await transaction.CommitAsync();
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Updates one saved result row and recalculates team points inside a single transaction.
+    /// </summary>
+    public async Task UpdateResultAsync(Result result)
+    {
+        const string selectSql = """
+                                 SELECT MatchGroupId, EventId, GameId, TeamAId, TeamBId, TeamAResult, TeamBResult
+                                 FROM Results
+                                 WHERE MatchGroupId = @MatchGroupId;
+                                 """;
+
+        const string updateSql = """
+                                 UPDATE Results
+                                 SET EventId = @EventId,
+                                     GameId = @GameId,
+                                     TeamAId = @TeamAId,
+                                     TeamBId = @TeamBId,
+                                     TeamAResult = @TeamAResult,
+                                     TeamBResult = @TeamBResult
+                                 WHERE MatchGroupId = @MatchGroupId;
+                                 """;
+
+        const string subtractPointsSql = """
+                                          UPDATE Teams
+                                          SET CompetitionPoints = CompetitionPoints - @PointsChange
+                                          WHERE Id = @TeamId;
+                                          """;
+
+        const string addPointsSql = """
+                                     UPDATE Teams
+                                     SET CompetitionPoints = CompetitionPoints + @PointsChange
+                                     WHERE Id = @TeamId;
+                                     """;
+
+        await using var conn = _connectionFactory.GetConnection();
+        await conn.OpenAsync();
+        await using var transaction = await conn.BeginTransactionAsync();
+
+        try
+        {
+            var existingResult = await conn.QuerySingleOrDefaultAsync<Result>(selectSql, new
+            {
+                result.MatchGroupId
+            }, transaction);
+
+            if (existingResult is null)
+            {
+                await transaction.RollbackAsync();
+                throw new InvalidOperationException("The selected result could not be found.");
+            }
+
+            await conn.ExecuteAsync(subtractPointsSql, new
+            {
+                TeamId = existingResult.TeamAId,
+                PointsChange = GetPointsForResult(existingResult.TeamAResult)
+            }, transaction);
+
+            await conn.ExecuteAsync(subtractPointsSql, new
+            {
+                TeamId = existingResult.TeamBId,
+                PointsChange = GetPointsForResult(existingResult.TeamBResult)
+            }, transaction);
+
+            await conn.ExecuteAsync(updateSql, result, transaction);
+
+            await conn.ExecuteAsync(addPointsSql, new
+            {
+                TeamId = result.TeamAId,
+                PointsChange = GetPointsForResult(result.TeamAResult)
+            }, transaction);
+
+            await conn.ExecuteAsync(addPointsSql, new
             {
                 TeamId = result.TeamBId,
                 PointsChange = GetPointsForResult(result.TeamBResult)
