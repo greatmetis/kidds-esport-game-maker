@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Input;
 using GameMaker.Data;
 using GameMaker.Data.Models;
 using GameMaker.Services;
@@ -56,6 +57,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        KeyDown += MainWindow_OnKeyDown;
 
         DatabaseStatusText.Text = "DB: PREVIEW MODE";
         StatusText.Text = "Designer preview is active.";
@@ -569,6 +571,20 @@ public partial class MainWindow : Window
         ClearTeamValidationErrors();
         ClearEventValidationErrors();
         ClearGameValidationErrors();
+    }
+
+    /// <summary>
+    /// Saves the current modal form when Enter is pressed while the modal overlay is open.
+    /// </summary>
+    private void MainWindow_OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (!ModalOverlay.IsVisible || e.Key != Key.Enter)
+        {
+            return;
+        }
+
+        SaveModal(sender, new RoutedEventArgs());
+        e.Handled = true;
     }
 
     // ── UI Global Helpers ─────────────────────────────────────────────────────────────
