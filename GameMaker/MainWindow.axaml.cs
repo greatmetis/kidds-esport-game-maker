@@ -866,8 +866,9 @@ public partial class MainWindow : Window
         try
         {
             var savedPath = await _reportService.ExportToCsvAsync(currentRows, exportPath, true, preambleLines);
+            var fileName = Path.GetFileName(savedPath);
             ReportStatusText.Text = $"CSV exported successfully";
-            StatusText.Text = $"CSV exported successfully: {savedPath}";
+            StatusText.Text = $"CSV file {fileName} exported successfully.";
         }
         catch (Exception ex)
         {
