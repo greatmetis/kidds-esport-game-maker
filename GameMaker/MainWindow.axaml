@@ -474,7 +474,7 @@
                 <!-- ─────────────────────────── Footer ──────────────────────────────── -->
                 <Border Grid.Row="2" Grid.ColumnSpan="2" BorderBrush="#47e35d" BorderThickness="0,2,0,0" Padding="16,0">
                         <DockPanel>
-                                <TextBlock x:Name="StatusText" Text="READY." VerticalAlignment="Center" Margin="0,0,16,0"/>
+                                <TextBlock x:Name="StatusText" Foreground="#ff6fd8" Text="READY." VerticalAlignment="Center" Margin="0,0,16,0"/>
                         </DockPanel>
                 </Border>
                 </Grid>
