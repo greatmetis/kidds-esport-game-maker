@@ -156,10 +156,47 @@ public class DbHelper
                           );
                           """;
 
+        const string teamIdSql = """
+                             SELECT Id
+                             FROM Teams
+                             WHERE Name = @Name;
+                             """;
+
+        const string eventIdSql = """
+                              SELECT Id
+                              FROM Events
+                              WHERE Name = @Name;
+                              """;
+
+        const string gameIdSql = """
+                             SELECT Id
+                             FROM Games
+                             WHERE Name = @Name;
+                             """;
+
+        const string resultSql = """
+                            INSERT INTO Results
+                                (MatchGroupId, EventId, GameId, TeamAId, TeamBId, TeamAResult, TeamBResult)
+                            SELECT
+                                @MatchGroupId, @EventId, @GameId, @TeamAId, @TeamBId, @TeamAResult, @TeamBResult
+                            WHERE NOT EXISTS (
+                                SELECT 1
+                                FROM Results
+                                WHERE MatchGroupId = @MatchGroupId
+                            );
+                            """;
+
+        const string updatePointsSql = """
+                                  UPDATE Teams
+                                  SET CompetitionPoints = CompetitionPoints + @PointsChange
+                                  WHERE Id = @TeamId;
+                                  """;
+
         var teams = new List<Team>
         {
-            new Team { Name = "Pixel Panthers", PrimaryContact = "Jordan Lee", PrimaryContactPhone = "0412345678", PrimaryContactEmail = "contact@pixelpanthers.gg", CompetitionPoints = 5 },
-            new Team { Name = "8-Bit Bandits", PrimaryContact = "Casey Morgan", PrimaryContactPhone = "0423456789", PrimaryContactEmail = "info@8bitbandits.gg", CompetitionPoints = 1 },
+            new Team { Name = "Pixel Panthers", PrimaryContact = "Jordan Lee", PrimaryContactPhone = "0412345678", PrimaryContactEmail = "contact@pixelpanthers.gg", CompetitionPoints = 0 },
+            new Team { Name = "8-Bit Bandits", PrimaryContact = "Casey Morgan", PrimaryContactPhone = "0423456789", PrimaryContactEmail = "info@8bitbandits.gg", CompetitionPoints = 0 },
+            new Team { Name = "Shadow Serpents", PrimaryContact = "Riley Cooper", PrimaryContactPhone = "0434567890", PrimaryContactEmail = "hello@shadowserpents.gg", CompetitionPoints = 0 },
         };
 
         var events = new List<Event>
@@ -179,5 +216,88 @@ public class DbHelper
         await conn.ExecuteAsync(teamSql, teams);
         await conn.ExecuteAsync(eventSql, events);
         await conn.ExecuteAsync(gameSql, games);
+
+        var seededResults = new[]
+        {
+            new
+            {
+                MatchGroupId = "seed-spring-showdown-pixel-vs-8bit",
+                EventName = "Spring Showdown 2026",
+                GameName = "Rocket League",
+                TeamAName = "Pixel Panthers",
+                TeamBName = "8-Bit Bandits",
+                TeamAResult = "Win",
+                TeamBResult = "Loss"
+            },
+            new
+            {
+                MatchGroupId = "seed-winter-cup-pixel-vs-shadow",
+                EventName = "Winter Cup 2026",
+                GameName = "EA Sports FC 26",
+                TeamAName = "Pixel Panthers",
+                TeamBName = "Shadow Serpents",
+                TeamAResult = "Draw",
+                TeamBResult = "Draw"
+            },
+            new
+            {
+                MatchGroupId = "seed-junior-finals-shadow-vs-8bit",
+                EventName = "Junior Legends Finals",
+                GameName = "Mario Kart 8 Deluxe",
+                TeamAName = "Shadow Serpents",
+                TeamBName = "8-Bit Bandits",
+                TeamAResult = "Win",
+                TeamBResult = "Loss"
+            }
+        };
+
+        foreach (var seededResult in seededResults)
+        {
+            var eventId = await conn.ExecuteScalarAsync<int>(eventIdSql, new { Name = seededResult.EventName });
+            var gameId = await conn.ExecuteScalarAsync<int>(gameIdSql, new { Name = seededResult.GameName });
+            var teamAId = await conn.ExecuteScalarAsync<int>(teamIdSql, new { Name = seededResult.TeamAName });
+            var teamBId = await conn.ExecuteScalarAsync<int>(teamIdSql, new { Name = seededResult.TeamBName });
+
+            var inserted = await conn.ExecuteAsync(resultSql, new
+            {
+                seededResult.MatchGroupId,
+                EventId = eventId,
+                GameId = gameId,
+                TeamAId = teamAId,
+                TeamBId = teamBId,
+                seededResult.TeamAResult,
+                seededResult.TeamBResult
+            });
+
+            if (inserted == 0)
+            {
+                continue;
+            }
+
+            await conn.ExecuteAsync(updatePointsSql, new
+            {
+                TeamId = teamAId,
+                PointsChange = GetPointsForResult(seededResult.TeamAResult)
+            });
+
+            await conn.ExecuteAsync(updatePointsSql, new
+            {
+                TeamId = teamBId,
+                PointsChange = GetPointsForResult(seededResult.TeamBResult)
+            });
+        }
+    }
+
+    /// <summary>
+    /// Converts stored match outcomes into competition point changes.
+    /// </summary>
+    private static int GetPointsForResult(string result)
+    {
+        return result switch
+        {
+            "Win" => 2,
+            "Draw" => 1,
+            _ => 0
+        };
     }
 }
