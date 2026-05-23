@@ -453,6 +453,26 @@ public partial class MainWindow : Window
                     StatusText.Text = "Game deleted successfully.";
                 }
                 break;
+            case "Result":
+                if (_resultService is null)
+                {
+                    return;
+                }
+
+                if (ResultHistoryGrid.SelectedItem is ResultView selectedResult)
+                {
+                    await _resultService.DeleteResultAsync(selectedResult.MatchGroupId);
+                    ConfirmOverlay.IsVisible = false;
+                    _editingGameId = null;
+                    await _teamService.LoadTeamsAsync();
+                    await LoadTeamsAsync(TeamSearchBox.Text);
+                    await LoadResultsAsync();
+                    LoadResultLookups();
+                    ResultStatusText.Text = "Result row deleted successfully.";
+                    StatusText.Text = "Result row deleted successfully.";
+                }
+
+                break;
         }
     }
 
@@ -944,14 +964,11 @@ public partial class MainWindow : Window
             StatusText.Text = "";
             return;
         }
-
-        await _resultService.DeleteResultAsync(selectedResult.MatchGroupId);
-        await _teamService.LoadTeamsAsync();
-        await LoadTeamsAsync(TeamSearchBox.Text);
-        await LoadResultsAsync();
-        LoadResultLookups();
-        ResultStatusText.Text = "Result row deleted successfully.";
-        StatusText.Text = "Result row deleted successfully.";
+        
+        ConfirmTitleText.Text = "CONFIRM DELETE MATCH RESULT";
+        ConfirmMessageText.Text = $"Delete the match of '{selectedResult.TeamAName}' vs '{selectedResult.TeamBName}' at {selectedResult.EventName}?";
+        ConfirmOverlay.IsVisible = true;
+        _modalMode = "Result";
     }
 
     /// <summary>
