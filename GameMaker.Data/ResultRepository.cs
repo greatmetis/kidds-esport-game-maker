@@ -36,6 +36,11 @@ public class ResultRepository
                            INNER JOIN Games g ON g.Id = r.GameId
                            INNER JOIN Teams teamA ON teamA.Id = r.TeamAId
                            INNER JOIN Teams teamB ON teamB.Id = r.TeamBId
+                           WHERE r.IsArchive = FALSE
+                             AND e.IsArchive = FALSE
+                             AND g.IsArchive = FALSE
+                             AND teamA.IsArchive = FALSE
+                             AND teamB.IsArchive = FALSE
                            ORDER BY r.rowid DESC;
                            """;
 
@@ -52,7 +57,8 @@ public class ResultRepository
         const string sql = """
                            SELECT COUNT(1)
                            FROM Results
-                           WHERE EventId = @EventId
+                           WHERE IsArchive = FALSE
+                             AND EventId = @EventId
                              AND GameId = @GameId
                              AND (
                                  (TeamAId = @TeamAId AND TeamBId = @TeamBId)
@@ -128,7 +134,8 @@ public class ResultRepository
         const string selectSql = """
                                  SELECT MatchGroupId, EventId, GameId, TeamAId, TeamBId, TeamAResult, TeamBResult
                                  FROM Results
-                                 WHERE MatchGroupId = @MatchGroupId;
+                                 WHERE MatchGroupId = @MatchGroupId
+                                   AND IsArchive = FALSE;
                                  """;
 
         const string updateSql = """
@@ -139,7 +146,8 @@ public class ResultRepository
                                      TeamBId = @TeamBId,
                                      TeamAResult = @TeamAResult,
                                      TeamBResult = @TeamBResult
-                                 WHERE MatchGroupId = @MatchGroupId;
+                                 WHERE MatchGroupId = @MatchGroupId
+                                   AND IsArchive = FALSE;
                                  """;
 
         const string subtractPointsSql = """
@@ -214,11 +222,13 @@ public class ResultRepository
         const string selectSql = """
                                  SELECT MatchGroupId, EventId, GameId, TeamAId, TeamBId, TeamAResult, TeamBResult
                                  FROM Results
-                                 WHERE MatchGroupId = @MatchGroupId;
+                                 WHERE MatchGroupId = @MatchGroupId
+                                   AND IsArchive = FALSE;
                                  """;
 
         const string deleteSql = """
-                                 DELETE FROM Results
+                                 UPDATE Results
+                                 SET IsArchive = TRUE
                                  WHERE MatchGroupId = @MatchGroupId;
                                  """;
 

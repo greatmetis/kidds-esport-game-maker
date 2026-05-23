@@ -19,9 +19,10 @@ public class EventRepository
     public async Task<IReadOnlyList<Event>> GetAllEventsAsync(string? searchTerm = null)
     {
         const string sql = """
-                           SELECT Id, Name, Date, EventLocation
+                           SELECT Id, Name, Date, EventLocation, IsArchive
                            FROM Events
-                           WHERE (@SearchTerm = ''
+                           WHERE IsArchive = FALSE
+                             AND (@SearchTerm = ''
                                OR Name LIKE '%' || @SearchTerm || '%'
                                OR EventLocation LIKE '%' || @SearchTerm || '%')
                            ORDER BY Date DESC, Name;
@@ -76,7 +77,8 @@ public class EventRepository
     public async Task DeleteEventAsync(int eventId)
     {
         const string sql = """
-                           DELETE FROM Events
+                           UPDATE Events
+                           SET IsArchive = TRUE
                            WHERE Id = @EventId;
                            """;
 
@@ -94,6 +96,7 @@ public class EventRepository
                                        SELECT COUNT(1)
                                        FROM Events
                                        WHERE UPPER(Name) = UPPER(@Name)
+                                         AND IsArchive = FALSE
                                          AND (@ExcludeId IS NULL OR Id <> @ExcludeId)
                                        """, new { Name = name, ExcludeId = excludeId }) > 0;
     }

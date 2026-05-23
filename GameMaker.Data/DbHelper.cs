@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading.Tasks;
 using Dapper;
 using GameMaker.Data.Models;
@@ -28,7 +29,7 @@ public class DbHelper
         try
         {
             using var connection = _connectionFactory.GetConnection();
-            Debug.WriteLine("Initializing database...");
+            // Debug.WriteLine("Initializing database...");
             await connection.OpenAsync();
             
             // create tables when it's empty
@@ -40,20 +41,23 @@ public class DbHelper
                                 PrimaryContact TEXT NOT NULL,
                                 PrimaryContactPhone TEXT NOT NULL,
                                 PrimaryContactEmail TEXT NOT NULL,
-                                CompetitionPoints INTEGER NOT NULL DEFAULT 0
+                                CompetitionPoints INTEGER NOT NULL DEFAULT 0,
+                                IsArchive BOOLEAN DEFAULT FALSE
                             );
                             
                             CREATE TABLE IF NOT EXISTS Events (
                                 Id INTEGER PRIMARY KEY AUTOINCREMENT,
                                 Name TEXT NOT NULL UNIQUE,
                                 Date TEXT NOT NULL,
-                                EventLocation TEXT NOT NULL
+                                EventLocation TEXT NOT NULL,
+                                IsArchive BOOLEAN DEFAULT FALSE
                             );
                             
                             CREATE TABLE IF NOT EXISTS Games (
                                 Id INTEGER PRIMARY KEY AUTOINCREMENT,
                                 Name TEXT NOT NULL UNIQUE,
-                                Type TEXT NOT NULL
+                                Type TEXT NOT NULL,
+                                IsArchive BOOLEAN DEFAULT FALSE
                             );
 
                             CREATE TABLE IF NOT EXISTS Results (
@@ -64,6 +68,7 @@ public class DbHelper
                                 TeamBId INTEGER NOT NULL,
                                 TeamAResult TEXT NOT NULL,
                                 TeamBResult TEXT NOT NULL,
+                                IsArchive BOOLEAN DEFAULT FALSE,
                                 FOREIGN KEY (EventId) REFERENCES Events(Id),
                                 FOREIGN KEY (GameId) REFERENCES Games(Id),
                                 FOREIGN KEY (TeamAId) REFERENCES Teams(Id),
@@ -72,6 +77,7 @@ public class DbHelper
                             
                          """;
             await connection.ExecuteAsync(sql);
+            await EnsureArchiveColumnsAsync(connection);
             
             // seed sample data for testing
             await SeedSampleData();
@@ -80,6 +86,29 @@ public class DbHelper
         {
             Debug.WriteLine($"Failed to initialize database. {ex}");
             throw;
+        }
+    }
+
+    /// <summary>
+    /// Adds the archive flag to older databases that were created before soft delete support existed.
+    /// </summary>
+    private static async Task EnsureArchiveColumnsAsync(System.Data.Common.DbConnection connection)
+    {
+        await EnsureArchiveColumnAsync(connection, "Teams");
+        await EnsureArchiveColumnAsync(connection, "Events");
+        await EnsureArchiveColumnAsync(connection, "Games");
+        await EnsureArchiveColumnAsync(connection, "Results");
+    }
+
+    /// <summary>
+    /// Adds the archive flag to one table when it is missing.
+    /// </summary>
+    private static async Task EnsureArchiveColumnAsync(System.Data.Common.DbConnection connection, string tableName)
+    {
+        var columns = await connection.QueryAsync<string>($"SELECT name FROM pragma_table_info('{tableName}');");
+        if (!columns.Contains("IsArchive", StringComparer.OrdinalIgnoreCase))
+        {
+            await connection.ExecuteAsync($"ALTER TABLE {tableName} ADD COLUMN IsArchive BOOLEAN NOT NULL DEFAULT FALSE;");
         }
     }
     
@@ -130,7 +159,7 @@ public class DbHelper
         var teams = new List<Team>
         {
             new Team { Name = "Pixel Panthers", PrimaryContact = "Jordan Lee", PrimaryContactPhone = "0412345678", PrimaryContactEmail = "contact@pixelpanthers.gg", CompetitionPoints = 5 },
-            new Team { Name = "8-Bit Bandits", PrimaryContact = "Casey Morgan", PrimaryContactPhone = "0423456789", PrimaryContactEmail = "info@8bitbandits.gg", CompetitionPoints = 0 },
+            new Team { Name = "8-Bit Bandits", PrimaryContact = "Casey Morgan", PrimaryContactPhone = "0423456789", PrimaryContactEmail = "info@8bitbandits.gg", CompetitionPoints = 1 },
         };
 
         var events = new List<Event>

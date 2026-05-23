@@ -472,10 +472,7 @@ public partial class MainWindow : Window
         switch (_modalMode)
         {
             case "Team":
-                if (_teamService is null)
-                {
-                    return;
-                }
+                if (_teamService is null) return;
 
                 var currentTeam = BuildTeamFromForm();
                 var teamSaveResult = await _teamService.SaveTeamAsync(currentTeam);
@@ -496,10 +493,7 @@ public partial class MainWindow : Window
                 break;
 
             case "Event":
-                if (_eventService is null)
-                {
-                    return;
-                }
+                if (_eventService is null) return;
 
                 var currentEvent = BuildEventFromForm();
                 var eventSaveResult = await _eventService.SaveEventAsync(currentEvent);
@@ -520,10 +514,7 @@ public partial class MainWindow : Window
                 break;
 
             case "Game":
-                if (_gameService is null)
-                {
-                    return;
-                }
+                if (_gameService is null) return;
 
                 var currentGame = BuildGameFromForm();
                 var gameSaveResult = await _gameService.SaveGameAsync(currentGame);
@@ -541,6 +532,18 @@ public partial class MainWindow : Window
                 await LoadGamesAsync(GameSearchBox.Text);
                 ShowOnly(GamesPanel);
                 StatusText.Text = gameSaveResult.Message;
+                break;
+            
+            case "Result":
+                if (_resultService is null) return;
+                
+                var selectedEvent = ResultEventCombo.SelectedItem as Event;
+                var selectedGame = ResultGameCombo.SelectedItem as Game;
+                var selectedTeamOne = ResultTeamOneCombo.SelectedItem as Team;
+                var selectedTeamTwo = ResultTeamTwoCombo.SelectedItem as Team;
+
+                var result = BuildResultFromForm(selectedEvent, selectedGame, selectedTeamOne, selectedTeamTwo);
+                Console.WriteLine(selectedEvent?.Name);
                 break;
         }
     }

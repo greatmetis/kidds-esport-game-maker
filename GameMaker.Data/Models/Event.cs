@@ -9,6 +9,7 @@ public class Event
     public DateTime Date { get; set; }
     public string EventLocation { get; set; } = string.Empty;
     
+    public bool IsArchive { get; set; } = false;
 
     /// <summary>
     /// Returns the event name and schedule for combo-box display.

@@ -19,9 +19,10 @@ public class GameRepository
     public async Task<IReadOnlyList<Game>> GetAllGamesAsync(string? searchTerm = null)
     {
         const string sql = """
-                           SELECT Id, Name, Type
+                           SELECT Id, Name, Type, IsArchive
                            FROM Games
-                           WHERE (@SearchTerm = ''
+                           WHERE IsArchive = FALSE
+                             AND (@SearchTerm = ''
                                OR Name LIKE '%' || @SearchTerm || '%'
                                OR Type LIKE '%' || @SearchTerm || '%')
                            ORDER BY Name, Type;
@@ -75,7 +76,8 @@ public class GameRepository
     public async Task DeleteGameAsync(int gameId)
     {
         const string sql = """
-                           DELETE FROM Games
+                           UPDATE Games
+                           SET IsArchive = TRUE
                            WHERE Id = @GameId;
                            """;
 
@@ -93,6 +95,7 @@ public class GameRepository
                                        SELECT COUNT(1)
                                        FROM Games
                                        WHERE UPPER(Name) = UPPER(@Name)
+                                         AND IsArchive = FALSE
                                          AND (@ExcludeId IS NULL OR Id <> @ExcludeId)
                                        """, new { Name = name, ExcludeId = excludeId }) > 0;
     }

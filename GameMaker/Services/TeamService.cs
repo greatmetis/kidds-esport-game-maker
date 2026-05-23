@@ -17,7 +17,7 @@ public class TeamService
     // Validates team input before any database save is attempted.
     private readonly TeamValidator _teamValidator;
 
-    // Caches the full team list so the UI can filter without hitting the database every time.
+    // Caches the filtered team list so the UI can filter without hitting the database every time.
     private List<Team> _teams = [];
 
     public TeamService(TeamRepository repository)

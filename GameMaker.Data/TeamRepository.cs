@@ -19,9 +19,10 @@ public class TeamRepository
     public async Task<IReadOnlyList<Team>> GetAllTeamsAsync(string? searchTerm = null)
     {
         const string sql = """
-                           SELECT Id, Name, PrimaryContact, PrimaryContactPhone, PrimaryContactEmail, CompetitionPoints
+                           SELECT Id, Name, PrimaryContact, PrimaryContactPhone, PrimaryContactEmail, CompetitionPoints,IsArchive
                            FROM Teams
-                           WHERE (@SearchTerm = '' OR Name LIKE '%' || @SearchTerm || '%')
+                           WHERE IsArchive = FALSE
+                             AND (@SearchTerm = '' OR Name LIKE '%' || @SearchTerm || '%')
                            ORDER BY CompetitionPoints DESC, Name;
                            """;
 
@@ -76,7 +77,8 @@ public class TeamRepository
     public async Task DeleteTeamAsync(int teamId)
     {
         const string sql = """
-                           DELETE FROM Teams
+                           UPDATE Teams
+                           SET IsArchive = true
                            WHERE Id = @TeamId;
                            """;
 
@@ -94,6 +96,7 @@ public class TeamRepository
                                        SELECT COUNT(1)
                                        FROM Teams
                                        WHERE UPPER(Name) = UPPER(@Name)
+                                         AND IsArchive = FALSE
                                          AND (@ExcludeId IS NULL OR Id <> @ExcludeId)
                                        """, new { Name = name, ExcludeId = excludeId }) > 0;
     }
