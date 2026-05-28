@@ -31,11 +31,16 @@ public partial class App : Application
             var configuredConnectionString = config.GetConnectionString("DefaultConnection")
                 ?? throw new InvalidOperationException("\"DefaultConnection\" string not found in the appsettings.json file");
             
-            
-            var dbFilePath = Path.Combine(AppContext.BaseDirectory, "kidd.esport.db");
-            var connectionStringBuilder = new SqliteConnectionStringBuilder(configuredConnectionString)
+            var appDataFolder = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "GameMaker");
+            Directory.CreateDirectory(appDataFolder);
+
+            var dbFilePath = Path.Combine(appDataFolder, "kidd.esport.db");
+            var connectionStringBuilder = new SqliteConnectionStringBuilder
             {
-                DataSource = dbFilePath
+                DataSource = dbFilePath,
+                Mode = SqliteOpenMode.ReadWriteCreate
             };
             
             // Inject Db into the main window to display in UI
