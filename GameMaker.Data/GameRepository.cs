@@ -5,7 +5,7 @@ namespace GameMaker.Data;
 
 public class GameRepository
 {
-    // Creates SQLite connections for game queries and commands.
+    // Creates SQL Server connections for game queries and commands.
     private readonly DbConnectionFactory _connectionFactory;
 
     public GameRepository(DbConnectionFactory factory)
@@ -18,19 +18,22 @@ public class GameRepository
     /// </summary>
     public async Task<IReadOnlyList<Game>> GetAllGamesAsync(string? searchTerm = null)
     {
+        var trimmedSearchTerm = searchTerm?.Trim() ?? string.Empty;
+
         const string sql = """
-                           SELECT Id, Name, Type
+                           SELECT Id, Name, [Type] AS Type
                            FROM Games
                            WHERE (@SearchTerm = ''
-                               OR Name LIKE '%' || @SearchTerm || '%'
-                               OR Type LIKE '%' || @SearchTerm || '%')
+                               OR Name LIKE @SearchPattern
+                               OR Type LIKE @SearchPattern)
                            ORDER BY Name, Type;
                            """;
 
         await using var conn = _connectionFactory.GetConnection();
         var games = await conn.QueryAsync<Game>(sql, new
         {
-            SearchTerm = searchTerm?.Trim() ?? string.Empty
+            SearchTerm = trimmedSearchTerm,
+            SearchPattern = $"%{trimmedSearchTerm}%"
         });
 
         return games.ToList();
@@ -49,12 +52,12 @@ public class GameRepository
         const string updateSql = """
                                  UPDATE Games
                                  SET Name = @Name,
-                                     Type = @Type
+                                     [Type] = @Type
                                  WHERE Id = @Id;
                                  """;
 
         const string insertSql = """
-                                 INSERT INTO Games (Name, Type)
+                                 INSERT INTO Games (Name, [Type])
                                  VALUES (@Name, @Type);
                                  """;
 

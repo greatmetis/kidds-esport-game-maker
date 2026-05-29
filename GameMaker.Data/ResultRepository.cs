@@ -5,7 +5,7 @@ namespace GameMaker.Data;
 
 public class ResultRepository
 {
-    // Creates SQLite connections for result queries and commands.
+    // Creates SQL Server connections for result queries and commands.
     private readonly DbConnectionFactory _connectionFactory;
 
     public ResultRepository(DbConnectionFactory factory)
@@ -36,7 +36,7 @@ public class ResultRepository
                            INNER JOIN Games g ON g.Id = r.GameId
                            INNER JOIN Teams teamA ON teamA.Id = r.TeamAId
                            INNER JOIN Teams teamB ON teamB.Id = r.TeamBId
-                           ORDER BY r.rowid DESC;
+                           ORDER BY r.CreatedAt DESC, r.MatchGroupId DESC;
                            """;
 
         await using var conn = _connectionFactory.GetConnection();

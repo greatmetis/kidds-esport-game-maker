@@ -19,9 +19,7 @@ public class DbHelper
     }
     
     /// <summary>
-    /// Initialise db by using factory, including
-    /// - handle scenario for db is offline, db connected/ db connected with error
-    /// - Create the assessment tables when they do not already exist.
+    /// Initialises the SQL Server database and creates the assessment tables when they do not already exist.
     /// </summary>
     public async Task InitialiseDatabaseAsync()
     {
@@ -31,50 +29,75 @@ public class DbHelper
             Debug.WriteLine("Initializing database...");
             await connection.OpenAsync();
             
-            // create tables when it's empty
             const string sql = """
-                         PRAGMA foreign_keys = ON;
-                            CREATE TABLE IF NOT EXISTS Teams (
-                                Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                                Name TEXT NOT NULL UNIQUE,
-                                PrimaryContact TEXT NOT NULL,
-                                PrimaryContactPhone TEXT NOT NULL,
-                                PrimaryContactEmail TEXT NOT NULL,
-                                CompetitionPoints INTEGER NOT NULL DEFAULT 0
-                            );
-                            
-                            CREATE TABLE IF NOT EXISTS Events (
-                                Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                                Name TEXT NOT NULL UNIQUE,
-                                Date TEXT NOT NULL,
-                                EventLocation TEXT NOT NULL
-                            );
-                            
-                            CREATE TABLE IF NOT EXISTS Games (
-                                Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                                Name TEXT NOT NULL UNIQUE,
-                                Type TEXT NOT NULL
-                            );
+                         IF OBJECT_ID(N'dbo.Teams', N'U') IS NULL
+                         BEGIN
+                             CREATE TABLE dbo.Teams (
+                                 Id INT IDENTITY(1,1) NOT NULL,
+                                 Name NVARCHAR(200) NOT NULL,
+                                 PrimaryContact NVARCHAR(200) NOT NULL,
+                                 PrimaryContactPhone NVARCHAR(50) NOT NULL,
+                                 PrimaryContactEmail NVARCHAR(320) NOT NULL,
+                                 CompetitionPoints INT NOT NULL CONSTRAINT DF_Teams_CompetitionPoints DEFAULT 0,
+                                 CONSTRAINT PK_Teams PRIMARY KEY (Id),
+                                 CONSTRAINT UQ_Teams_Name UNIQUE (Name)
+                             );
+                         END;
 
-                            CREATE TABLE IF NOT EXISTS Results (
-                                MatchGroupId TEXT PRIMARY KEY,
-                                EventId INTEGER NOT NULL,
-                                GameId INTEGER NOT NULL,
-                                TeamAId INTEGER NOT NULL,
-                                TeamBId INTEGER NOT NULL,
-                                TeamAResult TEXT NOT NULL,
-                                TeamBResult TEXT NOT NULL,
-                                FOREIGN KEY (EventId) REFERENCES Events(Id),
-                                FOREIGN KEY (GameId) REFERENCES Games(Id),
-                                FOREIGN KEY (TeamAId) REFERENCES Teams(Id),
-                                FOREIGN KEY (TeamBId) REFERENCES Teams(Id)
-                            );
-                            
+                         IF OBJECT_ID(N'dbo.Events', N'U') IS NULL
+                         BEGIN
+                             CREATE TABLE dbo.Events (
+                                 Id INT IDENTITY(1,1) NOT NULL,
+                                 Name NVARCHAR(200) NOT NULL,
+                                 [Date] DATETIME2 NOT NULL,
+                                 EventLocation NVARCHAR(200) NOT NULL,
+                                 CONSTRAINT PK_Events PRIMARY KEY (Id),
+                                 CONSTRAINT UQ_Events_Name UNIQUE (Name)
+                             );
+                         END;
+
+                         IF OBJECT_ID(N'dbo.Games', N'U') IS NULL
+                         BEGIN
+                             CREATE TABLE dbo.Games (
+                                 Id INT IDENTITY(1,1) NOT NULL,
+                                 Name NVARCHAR(200) NOT NULL,
+                                 [Type] NVARCHAR(50) NOT NULL,
+                                 CONSTRAINT PK_Games PRIMARY KEY (Id),
+                                 CONSTRAINT UQ_Games_Name UNIQUE (Name)
+                             );
+                         END;
+
+                         IF OBJECT_ID(N'dbo.Results', N'U') IS NULL
+                         BEGIN
+                             CREATE TABLE dbo.Results (
+                                 MatchGroupId NVARCHAR(50) NOT NULL,
+                                 EventId INT NOT NULL,
+                                 GameId INT NOT NULL,
+                                 TeamAId INT NOT NULL,
+                                 TeamBId INT NOT NULL,
+                                 TeamAResult NVARCHAR(20) NOT NULL,
+                                 TeamBResult NVARCHAR(20) NOT NULL,
+                                 CreatedAt DATETIME2 NOT NULL CONSTRAINT DF_Results_CreatedAt DEFAULT SYSUTCDATETIME(),
+                                 CONSTRAINT PK_Results PRIMARY KEY (MatchGroupId),
+                                 CONSTRAINT FK_Results_Events FOREIGN KEY (EventId) REFERENCES dbo.Events(Id),
+                                 CONSTRAINT FK_Results_Games FOREIGN KEY (GameId) REFERENCES dbo.Games(Id),
+                                 CONSTRAINT FK_Results_TeamA FOREIGN KEY (TeamAId) REFERENCES dbo.Teams(Id),
+                                 CONSTRAINT FK_Results_TeamB FOREIGN KEY (TeamBId) REFERENCES dbo.Teams(Id)
+                             );
+                         END;
+
+                         IF OBJECT_ID(N'dbo.Results', N'U') IS NOT NULL
+                            AND COL_LENGTH(N'dbo.Results', N'CreatedAt') IS NULL
+                         BEGIN
+                             ALTER TABLE dbo.Results
+                             ADD CreatedAt DATETIME2 NOT NULL
+                                 CONSTRAINT DF_Results_CreatedAt_Existing DEFAULT SYSUTCDATETIME();
+                         END;
                          """;
             await connection.ExecuteAsync(sql);
-            
-            // seed sample data for testing
-            await SeedSampleData();
+            // SeedSampleDataAsync is intentionally disabled for production-aligned startup.
+            // Uncomment the next line when you explicitly want local sample data again.
+            // await SeedSampleDataAsync();
         }
         catch(Exception ex)
         {
@@ -82,50 +105,45 @@ public class DbHelper
             throw;
         }
     }
-    
+
     /// <summary>
     /// Adds starter data only when the database is empty.
+    /// This stays available for development, but startup leaves it disabled.
     /// </summary>
-    public async Task SeedSampleData()
+    public async Task SeedSampleDataAsync()
     {
-        using var conn = _connectionFactory.GetConnection();
+        await using var conn = _connectionFactory.GetConnection();
         await conn.OpenAsync();
 
         const string teamSql = """
-                           INSERT INTO Teams
-                               (Name, PrimaryContact, PrimaryContactPhone, PrimaryContactEmail, CompetitionPoints)
-                           SELECT
-                               @Name, @PrimaryContact, @PrimaryContactPhone, @PrimaryContactEmail, @CompetitionPoints
-                           WHERE NOT EXISTS (
-                               SELECT 1
-                               FROM Teams
-                               WHERE Name = @Name
-                           );
-                           """;
+                               IF NOT EXISTS (SELECT 1 FROM Teams WHERE Name = @Name)
+                               BEGIN
+                                   INSERT INTO Teams
+                                       (Name, PrimaryContact, PrimaryContactPhone, PrimaryContactEmail, CompetitionPoints)
+                                   VALUES
+                                       (@Name, @PrimaryContact, @PrimaryContactPhone, @PrimaryContactEmail, @CompetitionPoints);
+                               END;
+                               """;
 
         const string eventSql = """
-                           INSERT INTO Events
-                               (Name, Date, EventLocation)
-                           SELECT
-                               @Name, @Date, @EventLocation
-                           WHERE NOT EXISTS (
-                               SELECT 1
-                               FROM Events
-                               WHERE Name = @Name
-                           );
-                           """;
+                                IF NOT EXISTS (SELECT 1 FROM Events WHERE Name = @Name)
+                                BEGIN
+                                    INSERT INTO Events
+                                        (Name, [Date], EventLocation)
+                                    VALUES
+                                        (@Name, @Date, @EventLocation);
+                                END;
+                                """;
 
         const string gameSql = """
-                          INSERT INTO Games
-                              (Name, Type)
-                          SELECT
-                              @Name, @Type
-                          WHERE NOT EXISTS (
-                              SELECT 1
-                              FROM Games
-                              WHERE Name = @Name
-                          );
-                          """;
+                               IF NOT EXISTS (SELECT 1 FROM Games WHERE Name = @Name)
+                               BEGIN
+                                   INSERT INTO Games
+                                       (Name, [Type])
+                                   VALUES
+                                       (@Name, @Type);
+                               END;
+                               """;
 
         var teams = new List<Team>
         {
@@ -146,7 +164,7 @@ public class DbHelper
             new Game { Name = "EA Sports FC 26", Type = "Solo" },
             new Game { Name = "Mario Kart 8 Deluxe", Type = "Solo" }
         };
-        
+
         await conn.ExecuteAsync(teamSql, teams);
         await conn.ExecuteAsync(eventSql, events);
         await conn.ExecuteAsync(gameSql, games);
