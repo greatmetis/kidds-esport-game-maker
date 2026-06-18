@@ -1,3 +1,11 @@
+/*
+Run this script in SQL Server Management Studio as a SQL Server admin if the
+GameMaker database or tables are missing.
+
+This script creates an empty GameMaker database schema only. It does not add
+any seed data.
+*/
+
 IF DB_ID(N'GameMaker') IS NULL
 BEGIN
     CREATE DATABASE [GameMaker];
