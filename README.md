@@ -11,6 +11,15 @@ GameMaker is a desktop esports event management application built with C#, Avalo
 - Search and filter management screens
 - Generate reports and export CSV files
 
+## Project Peek
+
+GameMaker opens with a dashboard that surfaces team, event, game, and result counts together with the current top-performing team. From there, the user can move through dedicated management screens for teams, events, games, and results, using forms to add or update records and tables to search existing data.
+![dashboard screenshot](assets/dashboard.png)
+
+The reporting side of the project focuses on practical assessment outcomes rather than visual polish alone. Users can review standings and result history, then export report data to CSV for submission, review, or further analysis outside the app.
+
+![export csv file](assets/export-csv-location.png)
+
 ## Tech Stack
 
 - C#
