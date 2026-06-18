@@ -15,12 +15,12 @@ namespace GameMaker;
 
 public partial class MainWindow : Window
 {
-    // Uses SQLite connections at runtime and stays null in preview mode.
+    // Uses SQL Server connections at runtime and stays null in preview mode.
     private readonly DbConnectionFactory? _connectionFactory;
-    // Creates schema and sample data during startup and stays null in preview mode.
+    // Creates the SQL Server schema during startup and stays null in preview mode.
     private readonly DbHelper? _dbHelper;
-    // Stores the resolved database file path for status display.
-    private readonly string _databasePath = string.Empty;
+    // Stores the SQL Server target label for status display.
+    private readonly string _databaseTarget = string.Empty;
     // Stores the export folder path for later report features.
     private readonly string _exportFolderPath = string.Empty;
     // Reads and writes team rows through repository methods and stays null in preview mode.
@@ -72,14 +72,19 @@ public partial class MainWindow : Window
         ReportPathText.Text = $"CSV files export to: {Path.Combine(AppContext.BaseDirectory, "Export csv")}";
     }
 
+    public void ShowDatabaseStartupError(string summaryMessage, string detailMessage)
+    {
+        ShowDatabaseNotice("DB: CONFIG ERROR", summaryMessage, detailMessage);
+    }
+
     /// <summary>
     /// Creates the runtime window with its database dependencies and startup configuration.
     /// </summary>
-    public MainWindow(DbConnectionFactory factory, IConfiguration config, string databasePath) : this()
+    public MainWindow(DbConnectionFactory factory, IConfiguration config, string databaseTarget) : this()
     {
         _connectionFactory = factory;
         _dbHelper = new DbHelper(_connectionFactory);
-        _databasePath = databasePath;
+        _databaseTarget = databaseTarget;
         _exportFolderPath = Path.Combine(AppContext.BaseDirectory, "Export csv");
         ReportPathText.Text = $"CSV files export to: {_exportFolderPath}";
 
@@ -105,16 +110,16 @@ public partial class MainWindow : Window
 
         if (!_connectionFactory.TryConnect(out string message))
         {
-            DatabaseStatusText.Text = "DB: OFFLINE";
-            StatusText.Text = message;
+            ShowDatabaseNotice("DB: OFFLINE", message);
             return;
         }
 
         try
         {
             await _dbHelper.InitialiseDatabaseAsync();
+            DatabaseNoticeBorder.IsVisible = false;
             DatabaseStatusText.Text = "DB: CONNECTED";
-            StatusText.Text = $"Database initialised successfully: {_databasePath}";
+            StatusText.Text = $"SQL Server database initialised successfully: {_databaseTarget}";
 
             _teamService = new TeamService(_teamRepository);
             await _teamService.LoadTeamsAsync();
@@ -136,9 +141,18 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            DatabaseStatusText.Text = "DB: ERROR";
-            StatusText.Text = $"Database initialisation failed: {ex.Message}";
+            ShowDatabaseNotice("DB: ERROR", "Database initialisation failed.", ex.Message);
         }
+    }
+
+    private void ShowDatabaseNotice(string status, string summaryMessage, string? detailMessage = null)
+    {
+        DatabaseStatusText.Text = status;
+        StatusText.Text = status;
+        DatabaseNoticeBorder.IsVisible = true;
+        DatabaseNoticeText.Text = string.IsNullOrWhiteSpace(detailMessage)
+            ? summaryMessage
+            : $"{summaryMessage}{Environment.NewLine}{detailMessage}";
     }
 
     /// <summary>

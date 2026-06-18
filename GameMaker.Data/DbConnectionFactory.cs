@@ -1,5 +1,5 @@
 using System;
-using Microsoft.Data.Sqlite;
+using Microsoft.Data.SqlClient;
 
 namespace GameMaker.Data;
 
@@ -17,12 +17,11 @@ public class DbConnectionFactory
     
     
     /// <summary>
-    /// Opens a new database connection for repository operations.
-    /// -> Use case: when the application starts, and return the connection string for other classes to use
+    /// Opens a new SQL Server connection for repository operations.
     /// </summary>
-    public SqliteConnection GetConnection()
+    public SqlConnection GetConnection()
     {
-        return new SqliteConnection(_connectionString);
+        return new SqlConnection(_connectionString);
     }
     
     /// <summary>
@@ -36,18 +35,18 @@ public class DbConnectionFactory
         {
             using var connection = GetConnection(); // with `using`, C# automatically disposes it when the method ends, even if an exception occurs.
             connection.Open();
-            message = "Database connection successful.";
+            message = "SQL Server connection successful.";
             return true;
         }
-        catch (SqliteException ex)
+        catch (SqlException ex)
         {
-            message = $"Sql connection could not be established. {ex.Message}";
+            message = $"SQL Server connection could not be established. {ex.Message}";
             return false;
         }
         catch(Exception ex)
         {
             // handle error later
-            message = $"Database connection failed.{ex.Message}";
+            message = $"SQL Server connection failed. {ex.Message}";
             return false;
         }
     }

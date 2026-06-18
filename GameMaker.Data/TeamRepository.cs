@@ -5,7 +5,7 @@ namespace GameMaker.Data;
 
 public class TeamRepository
 {
-    // Creates SQLite connections for team queries and commands.
+    // Creates SQL Server connections for team queries and commands.
     private readonly DbConnectionFactory _connectionFactory;
 
     public TeamRepository(DbConnectionFactory factory)
@@ -18,18 +18,20 @@ public class TeamRepository
     /// </summary>
     public async Task<IReadOnlyList<Team>> GetAllTeamsAsync(string? searchTerm = null)
     {
+        var trimmedSearchTerm = searchTerm?.Trim() ?? string.Empty;
+
         const string sql = """
-                           SELECT Id, Name, PrimaryContact, PrimaryContactPhone, PrimaryContactEmail, CompetitionPoints,IsArchive
+                           SELECT Id, Name, PrimaryContact, PrimaryContactPhone, PrimaryContactEmail, CompetitionPoints
                            FROM Teams
-                           WHERE IsArchive = FALSE
-                             AND (@SearchTerm = '' OR Name LIKE '%' || @SearchTerm || '%')
+                           WHERE (@SearchTerm = '' OR Name LIKE @SearchPattern)
                            ORDER BY CompetitionPoints DESC, Name;
                            """;
 
         await using var conn = _connectionFactory.GetConnection();
         var teams = await conn.QueryAsync<Team>(sql, new
         {
-            SearchTerm = searchTerm?.Trim() ?? string.Empty
+            SearchTerm = trimmedSearchTerm,
+            SearchPattern = $"%{trimmedSearchTerm}%"
         });
 
         return teams.ToList();
@@ -77,8 +79,7 @@ public class TeamRepository
     public async Task DeleteTeamAsync(int teamId)
     {
         const string sql = """
-                           UPDATE Teams
-                           SET IsArchive = true
+                           DELETE FROM Teams
                            WHERE Id = @TeamId;
                            """;
 
@@ -96,7 +97,6 @@ public class TeamRepository
                                        SELECT COUNT(1)
                                        FROM Teams
                                        WHERE UPPER(Name) = UPPER(@Name)
-                                         AND IsArchive = FALSE
                                          AND (@ExcludeId IS NULL OR Id <> @ExcludeId)
                                        """, new { Name = name, ExcludeId = excludeId }) > 0;
     }

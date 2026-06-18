@@ -5,7 +5,7 @@ namespace GameMaker.Data;
 
 public class EventRepository
 {
-    // Creates SQLite connections for event queries and commands.
+    // Creates SQL Server connections for event queries and commands.
     private readonly DbConnectionFactory _connectionFactory;
 
     public EventRepository(DbConnectionFactory factory)
@@ -18,20 +18,22 @@ public class EventRepository
     /// </summary>
     public async Task<IReadOnlyList<Event>> GetAllEventsAsync(string? searchTerm = null)
     {
+        var trimmedSearchTerm = searchTerm?.Trim() ?? string.Empty;
+
         const string sql = """
-                           SELECT Id, Name, Date, EventLocation, IsArchive
+                           SELECT Id, Name, [Date] AS Date, EventLocation
                            FROM Events
-                           WHERE IsArchive = FALSE
-                             AND (@SearchTerm = ''
-                               OR Name LIKE '%' || @SearchTerm || '%'
-                               OR EventLocation LIKE '%' || @SearchTerm || '%')
-                           ORDER BY Date DESC, Name;
+                           WHERE (@SearchTerm = ''
+                               OR Name LIKE @SearchPattern
+                               OR EventLocation LIKE @SearchPattern)
+                           ORDER BY [Date] DESC, Name;
                            """;
 
         await using var conn = _connectionFactory.GetConnection();
         var events = await conn.QueryAsync<Event>(sql, new
         {
-            SearchTerm = searchTerm?.Trim() ?? string.Empty
+            SearchTerm = trimmedSearchTerm,
+            SearchPattern = $"%{trimmedSearchTerm}%"
         });
 
         return events.ToList();
@@ -50,13 +52,13 @@ public class EventRepository
         const string updateSql = """
                                  UPDATE Events
                                  SET Name = @Name,
-                                     Date = @Date,
+                                     [Date] = @Date,
                                      EventLocation = @EventLocation
                                  WHERE Id = @Id;
                                  """;
 
         const string insertSql = """
-                                 INSERT INTO Events (Name, Date, EventLocation)
+                                 INSERT INTO Events (Name, [Date], EventLocation)
                                  VALUES (@Name, @Date, @EventLocation);
                                  """;
 
@@ -77,8 +79,7 @@ public class EventRepository
     public async Task DeleteEventAsync(int eventId)
     {
         const string sql = """
-                           UPDATE Events
-                           SET IsArchive = TRUE
+                           DELETE FROM Events
                            WHERE Id = @EventId;
                            """;
 
@@ -96,7 +97,6 @@ public class EventRepository
                                        SELECT COUNT(1)
                                        FROM Events
                                        WHERE UPPER(Name) = UPPER(@Name)
-                                         AND IsArchive = FALSE
                                          AND (@ExcludeId IS NULL OR Id <> @ExcludeId)
                                        """, new { Name = name, ExcludeId = excludeId }) > 0;
     }
