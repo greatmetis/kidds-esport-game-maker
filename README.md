@@ -1,6 +1,6 @@
 # GameMaker
 
-GameMaker is a desktop esports event management application built with C#, Avalonia UI, Dapper, and SQL Server. This `mssql` branch represents the SQL Server version of the project and demonstrates desktop UI development, object-oriented design, validation, reporting, and deployment-oriented setup for an assessment portfolio.
+GameMaker is a desktop esports event management application built with C#, Avalonia UI, Dapper, and SQL Server. This demonstrates Windows' desktop UI development, object-oriented design, validation, reporting, and deployment-oriented setup for an assessment portfolio.
 
 ## Features
 
@@ -31,14 +31,14 @@ GameMaker is a desktop esports event management application built with C#, Avalo
 
 ## Documentation
 
-- `Database setup`: [docs/database-setup.md](docs/database-setup.md)
-- `Application configuration`: [docs/application-configuration.md](docs/application-configuration.md)
-- `Build and run`: [docs/build-and-run.md](docs/build-and-run.md)
-- `Deployment notes`: [docs/deployment.md](docs/deployment.md)
+- `Database setup`: [database-setup.md](docs/database-setup.md)
+- `Application configuration`: [application-configuration.md](docs/application-configuration.md)
+- `Build and run`: [build-and-run.md](docs/build-and-run.md)
+- `Deployment notes`: [deployment.md](docs/deployment.md)
 
 ## Assessment Context
 
-This project was developed for the ICTPRG430 / ICTPRG549 assessment. The work focuses on object-oriented programming, GUI development, SQL-backed data handling, validation, reporting, desktop build workflow, and deployment preparation.
+This project was developed for the assessment in a unit of Diploma of IT (advanced programing). The work focuses on object-oriented programming, GUI development, SQL-backed data handling, validation, reporting, desktop build workflow, and deployment preparation.
 
 ## Known Limitations
 

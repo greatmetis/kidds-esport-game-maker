@@ -1,6 +1,6 @@
 # Application Configuration
 
-This branch reads its SQL Server connection string from the application settings file.
+It reads its SQL Server connection string from the application settings file.
 
 ## Configuration Files
 
